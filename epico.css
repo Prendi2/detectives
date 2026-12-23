@@ -1,0 +1,150 @@
+/* ============ TEMA ÉPICO (solo alumno: body.epic) ============ */
+body.epic{--gold2:#f0c35a;--gold3:#ffe08a;--night:#070a18;--glass:#12173280;color:#ece3cf;background:var(--night);
+  background-image:radial-gradient(1100px 560px at 18% -8%,rgba(98,76,190,.38),transparent 62%),radial-gradient(900px 480px at 105% 0,rgba(197,138,18,.16),transparent 58%),radial-gradient(800px 500px at 50% 120%,rgba(179,38,30,.16),transparent 60%)}
+body.epic:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.55;background-image:linear-gradient(104deg,transparent 47%,rgba(190,210,255,.09) 50%,transparent 53%);background-size:30px 110px;animation:lluvia 1.15s linear infinite}
+@keyframes lluvia{to{background-position:-30px 110px}}
+body.epic .app,body.epic .center{position:relative;z-index:1}
+body.epic ::selection{background:var(--gold2);color:#1b1300}
+body.epic ::-webkit-scrollbar{width:10px}body.epic ::-webkit-scrollbar-thumb{background:#3a3f66;border-radius:9px}body.epic ::-webkit-scrollbar-track{background:#0a0d20}
+
+/* barra superior */
+body.epic .top{background:linear-gradient(#0c1030,#080b20);border-bottom:1px solid rgba(240,195,90,.45);box-shadow:0 6px 24px rgba(0,0,0,.5);z-index:20}
+body.epic .top .tt{font-family:Georgia,serif;letter-spacing:.1em;text-transform:uppercase;font-size:.95rem;background:linear-gradient(#fff2c2,#e3a92c);-webkit-background-clip:text;background-clip:text;color:transparent}
+body.epic .top .yo{background:rgba(255,255,255,.06);border:1px solid rgba(240,195,90,.35)}
+
+/* panel lateral */
+body.epic .side{background:linear-gradient(#0d1130,#080b1f);border-right:1px solid rgba(240,195,90,.28)}
+body.epic .side a,body.epic .side .sub{color:#d5d0e6}
+body.epic .side a:hover{background:rgba(240,195,90,.1);color:#fff}
+body.epic .side a.on{background:linear-gradient(90deg,#f0c35a,#c58a12);color:#1b1300;box-shadow:0 0 18px rgba(240,195,90,.35)}
+body.epic .side .sub{color:#a8a4c2}
+body.epic .side .gr{color:#7e7ba6}
+body.epic .side .rk b{color:#fff}body.epic .side .rk span{color:var(--gold2)}
+body.epic .side .rk .av{background:#1a1f45;box-shadow:0 0 0 2px var(--gold2),0 0 18px rgba(240,195,90,.5)}
+body.epic .side .barra{background:#1a1f45;box-shadow:inset 0 0 6px #000}
+body.epic .side .barra i{background:linear-gradient(90deg,#c58a12,#ffe08a);box-shadow:0 0 12px #f0c35a;transition:width .8s}
+body.epic .side .rkt{color:#8f8cb4}
+body.epic .side .niv i{background:#171c40;border-color:#3b4175;color:#fff}
+body.epic .side a.on .niv i,body.epic .side a.sub.on i{border-color:#1b1300;background:#fff3c8;color:#1b1300}
+body.epic .side .bar{border-left-width:4px;box-shadow:-6px 0 14px -8px currentColor}
+.side .rk .emb{margin-left:auto;flex:none}
+
+/* texto sobre fondo oscuro */
+body.epic main{color:#ece3cf}
+body.epic main>h2,body.epic main>h1{color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.6);letter-spacing:.01em}
+body.epic main>.kicker{color:#ff8a7c}
+body.epic main>.muted,body.epic main>p.muted,body.epic main>.lead{color:#b4b0cc}
+body.epic main>p .linkb,body.epic main>.linkb,body.epic .linkb{color:var(--gold2)}
+body.epic .card .linkb,body.epic .det .linkb{color:var(--red)}
+body.epic .kicker{color:#ff8a7c}
+body.epic .card .kicker,body.epic .intro .card .kicker{color:var(--red)}
+
+/* papel (dossiers) sobre la noche */
+body.epic .card,body.epic .det,body.epic .mapa,body.epic .inf,body.epic .story,body.epic .libreta,body.epic .fbbox,body.epic .rec div,body.epic .ctx,body.epic .slot,body.epic .avbox,body.epic .code,body.epic .opt,body.epic .tabs button:not(.on){color:var(--ink)}
+body.epic .card h2,body.epic .card h3,body.epic .card p,body.epic .det h3{color:var(--ink)}
+body.epic .card .muted,body.epic .det .muted{color:var(--muted)}
+body.epic .card{background:linear-gradient(#fffaf0,#f1e6cb);border:1px solid #cdb98a;box-shadow:0 18px 40px -18px rgba(0,0,0,.85),0 0 0 1px rgba(255,255,255,.25) inset}
+body.epic .story{background:linear-gradient(#f4e8cb,#e8d8b0)}
+body.epic .tabs button:not(.on){background:#171c40;border-color:#3b4175;color:#d5d0e6}
+body.epic .tabs button.on{background:linear-gradient(#f0c35a,#c58a12);color:#1b1300;border-color:#f0c35a;box-shadow:0 0 16px rgba(240,195,90,.4)}
+body.epic .pill{background:rgba(240,195,90,.18);color:var(--gold3);border:1px solid rgba(240,195,90,.4)}
+body.epic .card .pill{background:var(--goldsoft);color:#7a4f00;border-color:transparent}
+
+/* botones */
+body.epic .btn{background:linear-gradient(#f6cd6a,#c58a12);color:#241700;box-shadow:0 3px 0 #7a5208,0 0 22px rgba(240,195,90,.28);text-shadow:0 1px 0 rgba(255,255,255,.35)}
+body.epic .btn:hover:not(:disabled){filter:brightness(1.08)}
+body.epic .btn:active{box-shadow:0 1px 0 #7a5208}
+body.epic .btn.alt{background:#1a1f45;color:#f0e8d0;border:1px solid rgba(240,195,90,.45);box-shadow:0 3px 0 #0a0d24;text-shadow:none}
+body.epic .btn.teal{background:linear-gradient(#5ee0d6,#1f9a92);color:#052a27;box-shadow:0 3px 0 #0f5b56,0 0 18px rgba(94,224,214,.3)}
+body.epic .card .btn.alt{background:#fffaf0;color:var(--ink);border-color:#cdb98a;box-shadow:0 3px 0 #cdb98a}
+
+/* campos */
+body.epic .field{background:#fffdf6;border-color:#cdb98a}
+body.epic .field:focus{border-color:var(--gold2);box-shadow:0 0 0 3px rgba(240,195,90,.3)}
+
+/* pantalla de inicio */
+body.epic .intro{width:min(820px,100%)}
+body.epic .intro>.card{margin-top:-22px;position:relative}
+.hero{position:relative;border-radius:22px;overflow:hidden;border:1px solid rgba(240,195,90,.5);box-shadow:0 22px 50px -18px #000,0 0 40px rgba(98,76,190,.35);min-height:210px;background:#070b1c}
+.hero>svg{position:absolute;inset:0;width:100%;height:100%}
+.hero .ht{position:relative;padding:26px 30px 30px;max-width:640px}
+.hero h1,.hero h2{margin:.1em 0 .15em;color:#fff;text-shadow:0 3px 22px rgba(0,0,0,.85),0 0 30px rgba(240,195,90,.25);font-family:Georgia,serif;letter-spacing:.02em}
+.hero h1{font-size:clamp(1.9rem,4.6vw,2.9rem);text-transform:uppercase;letter-spacing:.07em;line-height:1.02}
+.hero h1 em{font-style:normal;display:block;font-size:.5em;letter-spacing:.32em;color:var(--gold2)}
+.hero .kicker{color:var(--gold2)!important;letter-spacing:.3em}
+.hero p{color:#d6d1ea;margin:.3em 0 0;text-shadow:0 2px 10px #000;max-width:520px}
+.hero img.lg{width:54px;height:54px;border-radius:12px;background:#fff;padding:4px;object-fit:contain;box-shadow:0 0 22px rgba(240,195,90,.5)}
+.hero .hrk{display:flex;align-items:center;gap:12px;margin-top:14px;background:rgba(8,11,32,.62);backdrop-filter:blur(6px);border:1px solid rgba(240,195,90,.4);border-radius:16px;padding:8px 16px 8px 10px;width:max-content;max-width:100%}
+.hero .hrk b{display:block;color:#fff;font-size:1.05rem;line-height:1.1}.hero .hrk span{color:var(--gold2);font-size:.82rem;font-weight:700}
+.hs{min-height:230px}
+.beam{transform-box:fill-box;transform-origin:50% 100%;animation:faro 9s ease-in-out infinite alternate}
+@keyframes faro{from{transform:rotate(-14deg)}to{transform:rotate(16deg)}}
+.tw{animation:titila 3.2s ease-in-out infinite}
+@keyframes titila{0%,100%{opacity:.25}50%{opacity:1}}
+.wn{animation:parpadea 5s steps(1) infinite}
+@keyframes parpadea{0%,92%,100%{opacity:1}94%,97%{opacity:.15}}
+
+/* tarjetas del menú */
+body.epic .tile{background:linear-gradient(150deg,#1c2250,#0f1330);border:1px solid rgba(240,195,90,.35);color:#ece3cf;box-shadow:0 16px 34px -16px #000;overflow:hidden}
+body.epic .tile:before{content:"";position:absolute;inset:0;background:radial-gradient(300px 120px at 0 0,rgba(240,195,90,.22),transparent 70%);opacity:.7;transition:.25s}
+body.epic .tile:hover{transform:translateY(-4px);border-color:var(--gold2);box-shadow:0 20px 40px -16px #000,0 0 30px rgba(240,195,90,.25)}
+body.epic .tile:hover:before{opacity:1}
+body.epic .tile b{color:#fff;letter-spacing:.02em}
+body.epic .tile span.s{color:#b4b0cc}
+body.epic .tile .ic{background:radial-gradient(circle at 30% 25%,#ffe9a6,#c58a12 70%);box-shadow:0 0 24px rgba(240,195,90,.45),inset 0 -6px 10px rgba(0,0,0,.25);z-index:1}
+body.epic .tile .tag{z-index:1}
+
+/* plano nocturno */
+body.epic .plano{background:#070b1c;border:1px solid rgba(240,195,90,.5);box-shadow:0 22px 50px -18px #000,0 0 40px rgba(98,76,190,.3);padding:0;overflow:hidden}
+.edif .hv{transition:transform .2s,filter .2s}
+.edif:hover .hv{transform:translateY(-6px);filter:brightness(1.18)}
+body.epic .ruta:before{background:repeating-linear-gradient(#3b4175 0 8px,transparent 8px 14px)}
+body.epic .nivel .bola{background:#171c40;border-color:#3b4175;color:#d5d0e6}
+body.epic .nivel.actual .bola{border-color:var(--gold2);color:var(--gold3);box-shadow:0 0 20px rgba(240,195,90,.6);animation:pulso 1.8s ease-in-out infinite}
+body.epic .nivel.listo .bola{background:var(--ok);border-color:#7be0a6;color:#fff;box-shadow:0 0 16px rgba(46,139,87,.7)}
+@keyframes pulso{50%{box-shadow:0 0 30px rgba(240,195,90,.95)}}
+body.epic .dots i{background:#262c58}
+body.epic .dots i.cur{background:var(--gold2);box-shadow:0 0 10px var(--gold2)}
+
+/* sello y celebración */
+.sello{animation:sello .55s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes sello{from{transform:rotate(-3deg) scale(3);opacity:0}to{transform:rotate(-3deg) scale(1);opacity:1}}
+.cf{position:fixed;top:-14px;width:9px;height:15px;z-index:99;pointer-events:none;animation:cae var(--d) cubic-bezier(.3,.6,.5,1) forwards}
+@keyframes cae{to{transform:translate(var(--x),105vh) rotate(var(--r));opacity:.9}}
+.asc{position:fixed;inset:0;z-index:98;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,rgba(52,40,120,.96),rgba(3,4,12,.98) 70%);animation:fundir .4s both}
+.asc .box{text-align:center;color:#fff}
+.asc .box svg{animation:subir .9s cubic-bezier(.2,1.5,.4,1) both;filter:drop-shadow(0 0 30px var(--gc,#f0c35a))}
+.asc h2{font-family:Georgia,serif;font-size:clamp(2rem,6vw,3.6rem);letter-spacing:.2em;margin:.3em 0 0;background:linear-gradient(#fff6cf,#e3a92c);-webkit-background-clip:text;background-clip:text;color:transparent;animation:fundir 1s .5s both}
+.asc p{font-size:1.2rem;color:#d6d1ea;animation:fundir 1s .8s both}
+@keyframes fundir{from{opacity:0}to{opacity:1}}
+@keyframes subir{from{transform:scale(.2) rotate(-25deg);opacity:0}to{transform:none;opacity:1}}
+
+/* entrada suave de cada pantalla */
+body.epic #main>*{animation:entra .5s both}
+body.epic #main>*:nth-child(2){animation-delay:.05s}body.epic #main>*:nth-child(3){animation-delay:.1s}body.epic #main>*:nth-child(4){animation-delay:.15s}body.epic #main>*:nth-child(n+5){animation-delay:.2s}
+@keyframes entra{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){body.epic:before,.beam,.tw,.wn,.nivel .bola,body.epic #main>*{animation:none!important}}
+@media (max-width:640px){.hero .ht{padding:18px}.hs{min-height:200px}}
+.hero:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,8,22,.88),rgba(5,8,22,.5) 55%,rgba(5,8,22,0) 85%),linear-gradient(0deg,rgba(5,8,22,.5),transparent 40%);pointer-events:none}
+.hero .ht{z-index:1}
+/* mapa isométrico */
+.plano .edif,.plano .marca{cursor:pointer;outline:none}
+.plano .edif:hover,.plano .edif:hover .hv{transform:none}
+.plano .edif:hover .hv,.plano .edif:focus-visible .hv{filter:brightness(1.3)}
+.plano .marca .pin{transition:transform .18s}
+.plano .marca:hover .pin,.plano .marca:focus-visible .pin{transform:translateY(-6px)}
+.plano .marca:focus-visible circle{stroke:#fff}
+.plano .cerr{cursor:not-allowed}
+.haz{animation:haz 11s ease-in-out infinite alternate}
+@keyframes haz{from{transform:rotate(-38deg)}to{transform:rotate(14deg)}}
+.onda{animation:onda 1.8s ease-out infinite}
+@keyframes onda{from{transform:scale(.7);opacity:1}to{transform:scale(2.3);opacity:0}}
+.peon{animation:peon 1.5s ease-in-out infinite}
+@keyframes peon{50%{transform:translateY(-7px)}}
+.senda{animation:senda 1.4s linear infinite}
+@keyframes senda{to{stroke-dashoffset:-22}}
+.nube{animation:nube 38s ease-in-out infinite alternate}.nube.n2{animation-duration:52s;animation-direction:alternate-reverse}
+@keyframes nube{from{transform:translateX(-90px)}to{transform:translateX(170px)}}
+@media (prefers-reduced-motion:reduce){.haz,.onda,.peon,.senda,.nube,.cf{animation:none!important}.auto,.cf{display:none}}
+@media (max-width:640px){body.epic .plano{overflow-x:auto}.plano svg{min-width:680px}}
+@media print{body.epic{background:#fff!important;color:#1d2233}body.epic:before{display:none}body.epic main,body.epic main>h2,body.epic main>.muted,body.epic main>p.muted{color:#1d2233!important;text-shadow:none}body.epic .card{background:#fff;box-shadow:none}body.epic #main>*{animation:none!important}}

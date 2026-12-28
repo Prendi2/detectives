@@ -51,7 +51,7 @@ function escenaPlano() {
   try { sessionStorage.setItem("dv7_mapa", JSON.stringify(ahora)); } catch (e) { }
 
   /* ---- lugares para entrar ---- */
-  const lugar = (attr, nombre, [x, y, w, h]) => `<g class="edif" ${attr} role="button" tabindex="0" aria-label="${esc(nombre)}"><title>${esc(nombre)}</title><rect class="zona" x="${x}" y="${y}" width="${w}" height="${h}" rx="14"/></g>`;
+  const lugar = (attr, nombre, [x, y, w, h]) => `<g class="edif" ${attr} role="button" tabindex="0" aria-label="${esc(nombre)}"><title>${esc(nombre)}</title><rect class="zona" fill="#ffe08a" fill-opacity="0" x="${x}" y="${y}" width="${w}" height="${h}" rx="14"/></g>`;
   const aB = i => `data-b="${BARRIOS[i].id}"`;
   const lugares = BARRIOS.map((b, i) => lugar(aB(i), b.nombre, D.edificios[i])).join("") + lugar('data-v="placa"', "La Agencia: mi placa", D.agencia) + lugar('data-v="e:inicio"', "Escuela de Detectives", D.escuela);
 

@@ -12,11 +12,11 @@ function profesor() {
   const KEY = "dv7_prof3";
   let D = {}; try { D = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { }
   D.cursos = nube ? {} : (D.cursos || {}); D.al = nube ? {} : (D.al || {}); D.ex = D.ex || 60; D.ambito = D.ambito || "b1"; D.cur = D.cur || "";
-  D.listas = D.listas || {}; D.vinc = D.vinc || {};
+  D.listas = D.listas || {}; D.vinc = D.vinc || {}; D.loc = D.loc || {}; /* loc: códigos pegados a mano cuando se usa la nube (alumno que cambió de computador) */
   if (!nube && !D.cursos[D.cur]) D.cur = Object.keys(D.cursos)[0] || "";
-  const grabar = () => localStorage.setItem(KEY, JSON.stringify({ cursos: nube ? {} : D.cursos, al: nube ? {} : D.al, ex: D.ex, ambito: D.ambito, cur: D.cur, listas: D.listas, vinc: D.vinc }));
+  const grabar = () => localStorage.setItem(KEY, JSON.stringify({ cursos: nube ? {} : D.cursos, al: nube ? {} : D.al, ex: D.ex, ambito: D.ambito, cur: D.cur, listas: D.listas, vinc: D.vinc, loc: D.loc }));
   const sel = new Set(), abiertos = new Set();
-  let editando = false, user = null, resRaw = [], ajRaw = [], offs = [], offC = null, vivo = true;
+  let editando = false, editLista = false, verDif = false, user = null, resRaw = [], ajRaw = [], offs = [], offC = null, vivo = true;
   const AMB = [["b1", "Taller U1 · Barrio Verdad"], ["b2", "Taller U2 · Barrio de los Principios"], ["b3", "Repaso · Barrio de los Argumentos"], ["todo", "Todo el juego"]];
   const idsAmbito = a => a === "todo" ? TODAS : piezasDe(BARRIOS.find(b => b.id === a));
   const notaDe = (pc, ex) => { pc = Math.max(0, Math.min(1, pc)); const v = pc >= ex ? 4 + 3 * (pc - ex) / (1 - ex) : 1 + 3 * pc / ex; return Math.round(v * 10) / 10; };
@@ -31,7 +31,10 @@ function profesor() {
   /* ---- datos en la nube: se reconstruyen con cada cambio ---- */
   const rearma = () => {
     D.al = {};
-    resRaw.forEach(r => { const k = kAl(D.cur, r.alias); D.al[k] = { curso: D.cur, codigo: r.codigo, fecha: r.fecha, nombre: D.vinc[k] || "", aj: ajRaw.filter(a => a.alias === r.alias).sort((a, b) => a.f - b.f) }; });
+    const todos = Object.fromEntries(resRaw.map(r => [r.alias, r]));
+    const resp = c => { const r = leerCodigo(c); return r.error ? -1 : respondidas(r.pt); };
+    Object.entries(D.loc).forEach(([k, l]) => { const [c, al] = k.split("|"); if (c === D.cur && (!todos[al] || resp(l.codigo) > resp(todos[al].codigo))) todos[al] = { alias: al, ...l }; }); /* gana el más avanzado */
+    Object.values(todos).forEach(r => { const k = kAl(D.cur, r.alias); D.al[k] = { curso: D.cur, codigo: r.codigo, fecha: r.fecha, nombre: D.vinc[k] || "", aj: ajRaw.filter(a => a.alias === r.alias).sort((a, b) => a.f - b.f) }; });
   };
   const subCurso = () => {
     offs.forEach(f => f()); offs = []; resRaw = []; ajRaw = []; D.al = {};
@@ -56,6 +59,20 @@ function profesor() {
     const resp = n.piezas.reduce((s, id) => s + (r.pt[id] || []).length, 0), tot = n.piezas.reduce((s, id) => s + PZ[id].items.length, 0);
     return `<span title="${esc(n.titulo)}: ${resp}/${tot}" style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${resp === tot ? "#2e8b57" : resp ? "#c58a12" : "#ddd"};margin-right:3px"></span>`;
   }).join("");
+
+  /* qué preguntas cuestan más: promedio del curso por pregunta, en el ámbito elegido */
+  const dificiles = claves => {
+    const ps = claves.map(k => leerCodigo(D.al[k].codigo)).filter(r => !r.error), l = [];
+    idsAmbito(D.ambito).forEach(id => PZ[id].items.forEach((it, i) => {
+      const v = ps.map(r => (r.pt[id] || [])[i]).filter(Boolean); if (!v.length) return;
+      l.push({ it, t: PZ[id].titulo, i, n: v.length, pc: v.filter(x => x === 3).length / v.length });
+    }));
+    return l.sort((a, b) => a.pc - b.pc || b.n - a.n).filter(x => x.pc < 1).slice(0, 6);
+  };
+  const difHTML = claves => {
+    const l = dificiles(claves);
+    return `<details class="card mt" id="dif" ${verDif ? "open" : ""}><summary style="cursor:pointer;font-weight:800">🎯 Qué conviene repasar con el curso</summary>${l.length ? `<p class="muted">Preguntas del ámbito elegido con menos aciertos a la primera. Con pocas respuestas, tómalo solo como indicio.</p>${l.map(x => `<div class="inf"><b>${Math.round(x.pc * 100)} % a la primera</b> <span class="muted">· ${x.n} ${x.n === 1 ? "respuesta" : "respuestas"} · ${esc(x.t)}, pregunta ${x.i + 1}</span><br>${esc(x.it.q)}<br><span class="muted">${esc(x.it.porque)}</span></div>`).join("")}` : '<p class="muted">Aún no hay preguntas falladas en este ámbito.</p>'}</details>`;
+  };
 
   const pinta = msg => {
     if (nube && !user) {
@@ -117,10 +134,10 @@ function profesor() {
             <p class="muted" style="font-size:.82rem;margin:8px 0 0">El enlace lleva el código ya escrito (funciona cuando la app esté publicada). ${esc(COLEGIOS[C.col])} · ${esc(C.prof || "")} ${C.mail ? "· " + esc(C.mail) : ""}</p></div>
           <div><b>Lista del curso:</b> ${C.lista.length} alumnos · <b>${claves.length}</b> con resultado.
             ${sinCodigo.length && claves.length ? `<p class="muted" style="font-size:.88rem;margin:6px 0 0"><b>Sin vincular aún:</b> ${sinCodigo.map(esc).join(", ")}</p>` : ""}
-            <p style="margin:8px 0 0"><button class="linkb" id="edl">Editar lista</button></p></div></div>` : ""}
+            ${editLista ? `<textarea class="field" id="lt" aria-label="Lista del curso, un nombre por línea" style="min-height:170px;margin-top:8px" placeholder="Un nombre por línea">${esc(C.lista.join("\n"))}</textarea><p style="margin:8px 0 0"><button class="btn sm" id="lg2">Guardar lista</button> <button class="btn sm alt" id="lc">Cancelar</button></p>` : `<p style="margin:8px 0 0"><button class="linkb" id="edl">Editar lista</button></p>`}</div></div>` : ""}
       </div>
       ${C && !editando ? `
-      ${nube ? "" : `<div class="card mt"><textarea class="field" id="ta" placeholder="DV7-LinceAzul42-${esc(D.cur)}-10010000-3322…-XXXX"></textarea>
+      ${`<div class="card mt">${nube ? '<p class="muted" style="margin-top:0">¿Un alumno siguió en otro computador y su avance no llega? Pide su código y pégalo aquí. Queda guardado solo en este computador.</p>' : ""}<textarea class="field" id="ta" aria-label="Códigos de resultado" placeholder="DV7-LinceAzul42-${esc(D.cur)}-10010000-3322…-XXXX"></textarea>
         <p style="margin-bottom:0"><button class="btn sm" id="add">Cargar códigos de resultado</button></p></div>`}
       <div class="card mt" style="display:flex;flex-wrap:wrap;gap:14px;align-items:end">
         <label>Evaluar<br><select class="field" id="amb" style="width:auto">${AMB.map(([v, n]) => `<option value="${v}" ${D.ambito === v ? "selected" : ""}>${n}</option>`).join("")}</select></label>
@@ -130,17 +147,18 @@ function profesor() {
         <div><b>Asignar puntos a los ${sel.size} seleccionados:</b><br><input class="field" id="ap" type="number" value="1" style="width:80px;display:inline-block"> <input class="field" id="am" placeholder="Motivo (opcional)" style="width:220px;display:inline-block"> <button class="btn sm" id="aplicar" ${sel.size ? "" : "disabled"}>Aplicar</button></div>
       </div>
       <table class="mt"><tr><th><input type="checkbox" id="todos"></th><th>Alumno</th><th>Niveles<br>(U1 · U2 · Arg.)</th><th>Puntos app</th><th>Ajuste (±)</th><th>Total</th><th>Nota</th><th>Última<br>actualización</th><th></th></tr>${filas || `<tr><td colspan="9" class="muted">Aún no hay resultados de este curso. ${nube ? "Llegarán solos cuando los alumnos entren con el código del curso." : "Pega códigos arriba."}</td></tr>`}</table>
+      ${difHTML(claves)}
       <p class="muted mt" style="font-size:.86rem">Nota = escala lineal con la exigencia indicada (4,0 al alcanzarla; 7,0 con todos los puntos), sobre los puntos de la app más tus ajustes del ámbito elegido. Los puntos que asignas valen solo para el ámbito seleccionado al asignarlos. El código de resultado no es una protección fuerte contra trampas.</p>` : ""}
     </div>`;
     $("#volver").onclick = e => { e.preventDefault(); salirPanel(); location.hash = ""; };
     if ($("#out")) $("#out").onclick = () => Nube.salir();
-    if ($("#cur")) $("#cur").onchange = e => { D.cur = e.target.value; sel.clear(); grabar(); if (nube) subCurso(); pinta(); };
+    if ($("#cur")) $("#cur").onchange = e => { D.cur = e.target.value; editLista = false; sel.clear(); grabar(); if (nube) subCurso(); pinta(); };
     $("#nuevoC").onclick = () => { editando = !editando; pinta(); };
     if ($("#delC")) $("#delC").onclick = async () => {
       if (!confirm("¿Eliminar este curso y todos sus resultados" + (nube ? " de la nube" : " de este computador") + "? No se puede deshacer.")) return;
       const id = D.cur;
       if (nube) { await Nube.borrarCurso(id); } else { Object.keys(D.al).filter(k => D.al[k].curso === id).forEach(k => delete D.al[k]); delete D.cursos[id]; D.cur = Object.keys(D.cursos)[0] || ""; }
-      delete D.listas[id]; grabar(); pinta();
+      delete D.listas[id]; [D.vinc, D.loc].forEach(o => Object.keys(o).filter(k => k.startsWith(id + "|")).forEach(k => delete o[k])); grabar(); pinta();
     };
     if ($("#crear")) $("#crear").onclick = async () => {
       const col = $("#nc").value, nom = $("#nn").value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4);
@@ -153,7 +171,11 @@ function profesor() {
       } catch (e) { delete D.listas[id]; return pinta("No se pudo crear el curso (" + (e.message || e) + ")."); }
       D.cur = id; editando = false; grabar(); if (nube) subCurso(); pinta("Curso creado. Entrega el código " + id + " a tus alumnos.");
     };
-    if ($("#edl")) $("#edl").onclick = () => { const t = prompt("Lista del curso (un nombre por línea). Pega aquí la lista completa:", C.lista.join("\n")); if (t !== null) { C.lista = t.split(/\n/).map(x => x.trim()).filter(Boolean); D.listas[D.cur] = C.lista; grabar(); pinta(); } };
+    if ($("#edl")) $("#edl").onclick = () => { editLista = true; pinta(); $("#lt").focus(); };
+    if ($("#lt")) {
+      $("#lg2").onclick = () => { C.lista = $("#lt").value.split(/\n/).map(x => x.trim()).filter(Boolean); D.listas[D.cur] = C.lista; editLista = false; grabar(); pinta(); };
+      $("#lc").onclick = () => { editLista = false; pinta(); };
+    }
     if ($("#cpc")) {
       $("#cpc").onclick = () => navigator.clipboard.writeText(D.cur).then(() => toast("Código copiado"), () => toast("Selecciona el código y presiona Ctrl+C"));
       $("#cpl").onclick = () => { const u = location.href.split("#")[0] + "#curso=" + D.cur; navigator.clipboard.writeText(u).then(() => toast("Enlace copiado"), () => prompt("Copia el enlace:", u)); };
@@ -164,10 +186,13 @@ function profesor() {
       l.forEach(c => {
         const r = leerCodigo(c); if (r.error) { mal.push(`${esc(c.slice(0, 20))}… (${r.error})`); return; }
         if (r.curso !== D.cur) { mal.push(`${esc(r.alias)} es del curso ${esc(etiquetaCurso(r.curso))}${r.curso === "SC" ? " (sin curso)" : ""}, no de este`); return; }
+        if (nube) { D.loc[kAl(D.cur, r.alias)] = { codigo: c, fecha: Date.now() }; ok++; return; }
         const k = kAl(D.cur, r.alias), a = D.al[k] || (D.al[k] = { curso: D.cur, aj: [] }); a.codigo = c; a.fecha = Date.now(); ok++;
       });
+      if (nube) rearma();
       grabar(); pinta(`${ok} código(s) cargado(s).` + (mal.length ? " No cargados: " + mal.join("; ") + "." : ""));
     };
+    $("#dif").ontoggle = e => { verDif = e.target.open; };
     $("#amb").onchange = e => { D.ambito = e.target.value; grabar(); pinta(); };
     $("#ex").onchange = e => { D.ex = Math.min(80, Math.max(30, +e.target.value || 60)); grabar(); pinta(); };
     $("#todos").onchange = e => { claves.forEach(k => e.target.checked ? sel.add(k) : sel.delete(k)); pinta(); };
@@ -183,8 +208,9 @@ function profesor() {
     document.querySelectorAll("[data-ea]").forEach(b => b.onclick = () => delAj(b.dataset.ea, +b.dataset.i));
     document.querySelectorAll("[data-x]").forEach(b => b.onclick = async () => {
       if (!confirm("¿Quitar a este alumno de la lista (con sus ajustes)?")) return; const k = b.dataset.x;
+      delete D.loc[k];
       if (nube) await Nube.delResultado(D.cur, k.split("|")[1]); else delete D.al[k];
-      delete D.vinc[k]; sel.delete(k); grabar(); pinta();
+      delete D.vinc[k]; sel.delete(k); if (nube) rearma(); grabar(); pinta();
     });
     $("#csv").onclick = () => {
       const rows = [["Colegio", "Curso", "Profesor", "Nombre", "Alias", "Ámbito", "Puntos app", "Ajuste", "Total", "Máximo", "Porcentaje", "Nota"]];

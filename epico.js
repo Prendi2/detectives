@@ -68,12 +68,29 @@ function confeti(n = 90) {
 }
 function ascenso(i) {
   const e = document.createElement("div"); e.className = "asc";
-  e.innerHTML = `<div class="box">${emblema(i, 150)}<h2>¡ASCENSO!</h2><p>Ahora eres <b>${esc(RANGOS[i].n)}</b></p><p><button class="btn" id="ascok">Seguir investigando →</button></p></div>`;
+  e.innerHTML = `<div class="box" role="dialog" aria-label="Ascenso">${emblema(i, 150)}<h2>¡ASCENSO!</h2><p>Ahora eres <b>${esc(RANGOS[i].n)}</b></p><p><button class="btn" id="ascok">Seguir investigando →</button></p></div>`;
   document.body.appendChild(e); confeti(140);
-  e.querySelector("#ascok").onclick = () => e.remove();
+  e.querySelector("#ascok").onclick = () => e.remove(); e.onkeydown = k => { if (k.key === "Escape") e.remove(); }; e.querySelector("#ascok").focus();
 }
 function celebra(id) {
   if (window._cerrado !== id) return;
-  window._cerrado = null; confeti();
+  window._cerrado = null; confeti(); suena("fin");
   if (window._asc != null) { const i = window._asc; window._asc = null; setTimeout(() => ascenso(i), 700); }
+}
+
+
+/* ---- sonido (apagado al empezar, pensado para la sala de clases) ---- */
+const sonidoOn = () => !!leerLS("dv7_son").on;
+let _ac = null;
+function suena(t) {
+  if (!sonidoOn()) return;
+  try {
+    _ac = _ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (_ac.state === "suspended") _ac.resume();
+    ({ ok: [[660, 0], [880, .09]], no: [[220, 0], [185, .12]], fin: [[523, 0], [659, .1], [784, .2], [1047, .3]] }[t] || []).forEach(([f, d]) => {
+      const o = _ac.createOscillator(), g = _ac.createGain(), z = _ac.currentTime + d;
+      o.type = "triangle"; o.frequency.value = f; g.gain.setValueAtTime(.12, z); g.gain.exponentialRampToValueAtTime(.001, z + .22);
+      o.connect(g).connect(_ac.destination); o.start(z); o.stop(z + .24);
+    });
+  } catch (e) { }
 }

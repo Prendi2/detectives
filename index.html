@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>7° Detectives de la Verdad</title>
 <style>
-:root{--paper:#f1e8d5;--paper2:#fffaf0;--paper3:#e8dcc2;--ink:#1d2233;--ink2:#444a5e;--muted:#625c4f;--red:#b3261e;--redsoft:#f6d9d5;--teal:#1f7a74;--tealsoft:#d3ece9;--gold:#c58a12;--goldsoft:#f7e7c4;--viol:#5a4bb0;--ok:#2e8b57;--oksoft:#d7f0e0;--line:#dccfb4;--cork:#c99a5b;--shadow:0 2px 0 #d9c9a6,0 12px 28px -14px rgba(40,30,10,.35);--r:16px}
+:root{--paper:#f1e8d5;--paper2:#fffaf0;--paper3:#e8dcc2;--ink:#1d2233;--ink2:#444a5e;--muted:#7a7467;--red:#b3261e;--redsoft:#f6d9d5;--teal:#1f7a74;--tealsoft:#d3ece9;--gold:#c58a12;--goldsoft:#f7e7c4;--viol:#5a4bb0;--ok:#2e8b57;--oksoft:#d7f0e0;--line:#dccfb4;--cork:#c99a5b;--shadow:0 2px 0 #d9c9a6,0 12px 28px -14px rgba(40,30,10,.35);--r:16px}
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%}
 body{background:var(--paper);color:var(--ink);font-family:"Segoe UI",system-ui,Arial,sans-serif;font-size:17px;line-height:1.5;background-image:radial-gradient(circle at 12% 8%,rgba(255,255,255,.6),transparent 40%),repeating-linear-gradient(0deg,transparent 0 31px,rgba(120,90,40,.05) 31px 32px)}
@@ -174,7 +174,6 @@ th{font-size:.76rem;text-transform:uppercase;letter-spacing:.08em;color:var(--mu
 <body>
 <div id="root"></div>
 <script src="casos.js"></script>
-<script src="practica.js"></script>
 <script src="firebase-config.js"></script>
 <script src="nube.js"></script>
 <script src="avatar.js"></script>
@@ -182,8 +181,7 @@ th{font-size:.76rem;text-transform:uppercase;letter-spacing:.08em;color:var(--mu
 <script src="mapa.js"></script>
 <script src="motor.js"></script>
 <script src="escuela.js"></script>
-<script src="dialogo.js"></script>
 <script src="profesor.js"></script>
-<script>render(); if (S && S.alias) sync(); /* no espera a la nube: si la red es lenta, la app abre igual */</script>
+<script>(Nube.activa ? Nube.listo : Promise.resolve()).then(render);</script>
 </body>
 </html>

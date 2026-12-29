@@ -18,7 +18,7 @@ const TODAS = PIEZAS.map(p => p.id);
 /* ---- estado ---- */
 const SK = "dv7_estado";
 let S = null;
-try { S = JSON.parse(sessionStorage.getItem(SK)); } catch (e) { }
+try { S = JSON.parse(sessionStorage.getItem(SK)); if (S && S.av) S.av = avCompleto(S.av); ponerAlDia(S); } catch (e) { }
 /* ---- nube (si está activa): envía el avance del alumno a su curso ---- */
 let _tSync = null;
 const nubeTxt = () => !Nube.activa || !S || !S.curso || S.curso === "SC" ? "" : S.nube === "ok" ? "☁ avance enviado" : S.nube === "ocupado" ? "⚠ tu avance está ligado a otro computador: entrega tu código" : S.nube === "red" ? "⚠ sin conexión: copia tu código" : "☁ conectando…";
@@ -54,7 +54,7 @@ const nivelAbierto = (b, k) => k === 0 || nivelHecho(b.niveles[k - 1]);
 const barrioHecho = b => b.niveles.every(nivelHecho);
 
 /* ---- código de resultado ----
-   DV7-<alias>-<avatar 8 dígitos>-<puntos de cada pregunta, 0 = sin responder>-<verificador>
+   DV7-<alias>-<curso>-<avatar 15 dígitos; los códigos antiguos traen 8>-<puntos de cada pregunta, 0 = sin responder>-<verificador>
    El verificador protege de errores al copiar y de cambios casuales; no es una protección fuerte. */
 function chk(s) { let h = 2166136261; for (const c of s + "dv7-2027") { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36).toUpperCase().padStart(4, "0").slice(-4); }
 /* ---- cursos: el profesor crea un curso en su panel y entrega su código (ej. SB7A.K3F9Q) ---- */
@@ -70,11 +70,19 @@ function leerCurso(t) {
 const etiquetaCurso = id => { const c = leerCurso(id); return c ? (c.colegio ? c.colegio + " · " + c.nombre : c.nombre) : "Sin curso"; };
 const aliasLimpio = a => a.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9]/g, "").slice(0, 16);
 const TOTAL_ITEMS = PIEZAS.reduce((a, p) => a + p.items.length, 0);
-function itemsStr(pt) { return PIEZAS.map(p => p.items.map((_, i) => (pt[p.id] || [])[i] || 0).join("")).join(""); }
-function itemsDesde(str) { const o = {}; let k = 0; for (const p of PIEZAS) { const a = []; for (let i = 0; i < p.items.length; i++) { const d = +str[k++]; if (!d) break; a.push(d); } o[p.id] = a; } return o; }
+function itemsStr(pt) { return ORDEN_CODIGO.map(([id, i]) => (pt[id] || [])[i] || 0).join(""); }
+function itemsDesde(str) { const o = Object.fromEntries(TODAS.map(id => [id, []])); ORDEN_CODIGO.forEach(([id, i], k) => { if (+str[k] && o[id].length === i) o[id].push(+str[k]); }); return o; }
+/* avances guardados antes de separar Silogismos y Falacias en dos barrios (piezas s3, s4 y un c4 de cuatro preguntas) */
+function ponerAlDia(s) {
+  if (!s || !s.pts) return s; const p = s.pts, vie = p.s3 || p.s4 || (p.c4 || []).length > 3; if (!vie) return s;
+  const a = p.s3 || [], b = p.s4 || [], c = p.c4 || [];
+  Object.assign(p, { s3a: a.slice(0, 3), s3b: a.slice(3), s4a: b.slice(0, 3), s4b: b.slice(3, 6), c4: c.slice(0, 3), c5: [...b.slice(6), ...(b.length > 7 ? c.slice(3) : [])] }); delete p.s3; delete p.s4;
+  s.ini = s.ini || {}; TODAS.forEach(id => { if ((p[id] || []).length) s.ini[id] = 1; }); if (s.int && !PZ[s.int.id]) s.int = null; if (s.int && !PZ[s.int.id].items[s.int.n]) s.int = null;
+  if (s.view === "p:s3" || s.view === "p:s4") s.view = "plano"; return s;
+}
 function codigo() { const c = `${aliasLimpio(S.alias)}-${S.curso || "SC"}-${S.av.join("")}-${itemsStr(S.pts)}`; return "DV7-" + c + "-" + chk(c); }
 function leerCodigo(txt) {
-  const m = /^DV7-([A-Za-z0-9]{1,16})-(SC|[A-Z]{2}[A-Z0-9]{1,4}\.[A-Z0-9]{5})-(\d{8})-([0-3]+)-([A-Z0-9]{4})$/.exec((txt || "").trim());
+  const m = /^DV7-([A-Za-z0-9]{1,16})-(SC|[A-Z]{2}[A-Z0-9]{1,4}\.[A-Z0-9]{5})-(\d{8}|\d{15})-([0-3]+)-([A-Z0-9]{4})$/.exec((txt || "").trim());
   if (!m) return { error: "formato" };
   if (m[4].length !== TOTAL_ITEMS) return { error: "el código es de otra versión de la app" };
   if (chk(`${m[1]}-${m[2]}-${m[3]}-${m[4]}`) !== m[5]) return { error: "código alterado o mal copiado" };
@@ -83,7 +91,7 @@ function leerCodigo(txt) {
   if (av.some((v, i) => v >= AV_MAX[i])) return { error: "avatar inválido" };
   const pt = itemsDesde(m[4]);
   if (itemsStr(pt) !== m[4]) return { error: "puntajes con saltos" };
-  return { alias: m[1], curso: m[2], av, pt, code: txt.trim() };
+  return { alias: m[1], curso: m[2], av: avCompleto(av), pt, code: txt.trim() };
 }
 
 /* ---- alias ---- */
@@ -104,7 +112,7 @@ function render() {
   if (!S || !S.alias) return inicio();
   const r = RANGOS[miRango()];
   $("#root").innerHTML = `<div class="top"><button class="hamb" id="tgside" aria-label="Menú">☰</button><img class="lg" src="logo-csb.png" alt="Colegio San Benito"><span class="tt" data-v="menu">La Agencia · Detectives de la Verdad</span><span class="sp"></span><span id="nube">${nubeTxt()}</span><button class="son" id="son" aria-label="Sonido" title="Sonido">${sonidoOn() ? "🔊" : "🔇"}</button>
-    <div class="yo" data-v="placa" role="button" tabindex="0" aria-label="Mi placa"><div class="av">${avatarSVG(S.av, 32)}</div><div><b>${esc(S.alias)}</b><small>${esc(r.n)} · ${totalPts()} pts · ${esc(etiquetaCurso(S.curso))}</small></div></div></div><div class="app"><aside class="side" id="side">${lateral()}</aside><main id="main"></main></div>`;
+    <div class="yo" data-v="placa" role="button" tabindex="0" aria-label="Mi avatar"><div class="av">${avatarSVG(S.av, 38)}</div><div><b>${esc(S.alias)}</b><small>${esc(r.n)} · ${totalPts()} pts · ${esc(etiquetaCurso(S.curso))}</small></div></div></div><div class="app"><aside class="side" id="side">${lateral()}</aside><main id="main"></main></div>`;
   ligaLado(); document.querySelectorAll(".top [data-v]").forEach(b => { b.onclick = () => ir(b.dataset.v); activa(b); });
   $("#son").onclick = () => { const on = !sonidoOn(); ponerLS("dv7_son", { on }); $("#son").textContent = on ? "🔊" : "🔇"; suena("ok"); };
   try { if (!history.state || !history.state.v) history.replaceState({ v: S.view || "menu" }, ""); } catch (e) { }
@@ -120,39 +128,27 @@ function render() {
   else menu();
   window.scrollTo(0, 0);
   /* dentro de un caso, no obligar a bajar de nuevo en cada pregunta */
-  const q = $("#q"); if (q && v.startsWith("p:") && pts(v.slice(2)).length && q.getBoundingClientRect().bottom > innerHeight) ($(".libreta") || q).scrollIntoView({ block: "start" });
+  const q = $("#q"); if (q && v.startsWith("p:") && pts(v.slice(2)).length && q.getBoundingClientRect().bottom > innerHeight) ($(".libreta") || $("#duelo") || q).scrollIntoView({ block: "start" });
 }
 
 /* ---- panel lateral (siempre visible) ---- */
 function ligaLado() { document.querySelectorAll("#side [data-v]").forEach(b => { b.onclick = () => { document.body.classList.remove("sideop"); ir(b.dataset.v); }; b.tabIndex = 0; b.setAttribute("role", "link"); if (b.classList.contains("on")) b.setAttribute("aria-current", "page"); activa(b); }); }
 function refrescaLado() { const e = $("#side"); if (e && S) { e.innerHTML = lateral(); ligaLado(); } }
+const CAMPO = ["practica", "dialogo"];
 function lateral() {
   const v = S.view || "menu", r = RANGOS[miRango()], sig = RANGOS[miRango() + 1], pc = pctTotal();
   const prog = sig ? Math.min(100, Math.round((pc - r.min) / (sig.min - r.min) * 100)) : 100;
-  const on = c => c ? " on" : "";
-  const piezaAct = v.startsWith("p:") ? v.slice(2) : "";
-  const bAct = v.startsWith("b:") ? v.slice(2) : piezaAct ? barrioDe(piezaAct).id : "";
-  const esc_ = ESC_SECC.map(([id, n]) => `<a class="sub${on(v === "e:" + id)}" data-v="e:${id}">${esc(n)}</a>`).join("");
-  const barrios = BARRIOS.map(b => {
-    const ids = piezasDe(b), p = ids.reduce((a, id) => a + sumP(id), 0);
-    const niv = b.niveles.map((n, k) => {
-      const h = nivelHecho(n), ab = nivelAbierto(b, k), falta = n.piezas.find(id => !hecha(id)) || n.piezas[0];
-      const act = piezaAct && n.piezas.includes(piezaAct);
-      return ab ? `<a class="sub niv${on(act)}" data-v="p:${falta}"><i>${h ? "✓" : k + 1}</i>${esc(n.titulo)}</a>` : `<span class="sub niv lock"><i>🔒</i>${esc(n.titulo)}</span>`;
-    }).join("");
-    return `<div class="bar" style="border-left-color:${b.color}"><a class="it${on(bAct === b.id)}" data-v="b:${b.id}">${b.icono} ${esc(b.nombre)}<small>${p}/${maxDe(ids)}</small></a>${niv}</div>`;
-  }).join("");
-  return `<div class="rk"><div class="av">${avatarSVG(S.av, 54)}</div><div><b>${esc(S.alias)}</b><span>${esc(r.n)}</span></div>${emblema(miRango(), 40)}</div>
+  const sec = v.startsWith("e:") ? v.slice(2) : "", nv = nuevosPremios().length;
+  const op = [
+    ["e:inicio", "🏫", "Escuela de Detectives", "Modo estudio", sec && !CAMPO.includes(sec)],
+    ["e:practica", "🏋️", "Campo de Entrenamiento", "Practicar sin puntaje", CAMPO.includes(sec)],
+    ["plano", "⚔️", "Conquistar la Ciudad", "Modo juego · " + TODAS.filter(hecha).length + " de " + TODAS.length + " monstruos", v === "plano" || /^[bp]:/.test(v)],
+    ["placa", "🕵️", "Mi Avatar", nv ? nv + (nv === 1 ? " premio nuevo" : " premios nuevos") : "Vestidor y medallas", v === "placa"],
+    ["informe", "📋", "Informes", "Resultados y mi código", v === "informe"]];
+  return `<div class="rk"><div class="av">${avatarSVG(S.av, 72)}</div><div><b>${esc(S.alias)}</b><span>${esc(r.n)}</span></div>${emblema(miRango(), 38)}</div>
   <div class="barra" title="Progreso hacia ${sig ? esc(sig.n) : "el máximo rango"}"><i style="width:${prog}%"></i></div>
   <div class="rkt"><span>${totalPts()} / ${maxDe(TODAS)} pts</span><span>${sig ? "→ " + esc(sig.n) : "¡Rango máximo!"}</span></div>
-  <a class="it${on(v === "menu")}" data-v="menu">🏠 Inicio</a>
-  <div class="gr">Entrenamiento · sin puntaje</div>
-  <a class="it${on(v === "e:inicio")}" data-v="e:inicio">🏫 Escuela de Detectives</a>${esc_}
-  <div class="gr">Misiones · con puntaje</div>
-  <a class="it${on(v === "plano")}" data-v="plano">🗺️ Plano de la ciudad</a>${barrios}
-  <div class="gr">Mi carpeta</div>
-  <a class="it${on(v === "placa")}" data-v="placa">🪪 Mi placa y avatar</a>
-  <a class="it${on(v === "informe")}" data-v="informe">📋 Informe del detective</a>`;
+  <div class="mn">${op.map(([d, i, t, s, on]) => `<a class="mi${on ? " on" : ""}" data-v="${d}"><i aria-hidden="true">${i}</i><span><b>${t}</b><small>${s}</small></span>${d === "placa" && nv ? '<em aria-hidden="true"></em>' : ""}</a>`).join("")}</div>`;
 }
 
 /* ---- inicio ---- */
@@ -164,7 +160,7 @@ function inicio() {
     $("#root").innerHTML = `<div class="center"><div class="intro"><div class="hero hs">${skyline("hi", 1200, 280)}<div class="ht"><img class="lg" src="logo-csb.png" alt="Colegio San Benito"><div class="kicker" style="margin-top:10px">Colegio San Benito · Filosofía 7°</div>
       <h1><em>7° · La Agencia</em>Detectives de la Verdad</h1>
       <p>Un buen detective no cree todo lo que escucha: busca pistas, piensa y da razones. Entra, entrénate y resuelve casos para subir de rango.</p></div></div><div class="card">
-      ${Object.keys(leerLS("dv7_rec")).length ? `<h3>Continuar donde quedaste</h3><div class="recs">${Object.entries(leerLS("dv7_rec")).map(([k, s]) => `<div><button class="btn" data-rec="${esc(k)}">${esc(s.alias)} · ${respondidas(s.pts || {})}/${TOTAL_ITEMS} →</button> <button class="linkb" data-olv="${esc(k)}">olvidar en este computador</button></div>`).join("")}</div>` : ""}
+      ${Object.keys(leerLS("dv7_rec")).length ? `<h3>Continuar donde quedaste</h3><div class="recs">${Object.entries(leerLS("dv7_rec")).map(([k, s]) => ponerAlDia(s) && `<div><button class="btn" data-rec="${esc(k)}">${esc(s.alias)} · ${respondidas(s.pts || {})}/${TOTAL_ITEMS} →</button> <button class="linkb" data-olv="${esc(k)}">olvidar en este computador</button></div>`).join("")}</div>` : ""}
       <div class="grid g2 mt"><div>
         <h3>Soy nuevo</h3>
         <label class="muted" style="font-size:.9rem">Código de tu curso (lo entrega tu profesor)</label>
@@ -178,19 +174,19 @@ function inicio() {
         <p style="margin:8px 0 0"><button class="linkb" id="sc">No tengo código de curso</button></p>
       </div><div>
         <h3>Ya tengo mi código</h3>
-        <label class="muted" style="font-size:.9rem">Pega el código de tu carné para continuar donde quedaste</label>
+        <label class="muted" style="font-size:.9rem">Pega tu código para continuar donde quedaste</label>
         <textarea class="field" id="cd" style="min-height:70px" placeholder="DV7-…"></textarea>
         <p class="muted" style="color:var(--red);font-size:.9rem;min-height:1.3em">${esc(codeMsg)}</p>
         <button class="btn alt" id="cont">Continuar con mi código</button>
       </div></div>
-      <p class="muted" style="font-size:.82rem;margin-top:16px">${Nube.activa ? "Si entras con un código de curso, tu profesor ve tu nombre de detective, tu curso y tus puntajes (nunca tu nombre real). " : "Esta app no guarda datos en internet. "}Si no marcas “Recordar mi avance”, este se borra al cerrar la pestaña: copia antes tu código desde “Mi placa”.</p>
+      <p class="muted" style="font-size:.82rem;margin-top:16px">${Nube.activa ? "Si entras con un código de curso, tu profesor ve tu nombre de detective, tu curso y tus puntajes (nunca tu nombre real). " : "Esta app no guarda datos en internet. "}Si no marcas “Recordar mi avance”, este se borra al cerrar la pestaña: copia antes tu código desde “Informes”.</p>
     </div></div></div>`;
     const valida = () => { const c = leerCurso(curso); const ok = c && c.id !== "SC"; $("#cum").innerHTML = !curso ? "" : ok ? `<span style="color:var(--ok);font-weight:700">✓ ${esc(c.colegio)} · curso ${esc(c.nombre)}</span>` : '<span style="color:var(--red)">Ese código de curso no existe. Revísalo con tu profesor.</span>'; $("#go").disabled = aliasLimpio(alias).length < 3 || !ok; };
     $("#al").oninput = e => { alias = e.target.value; valida(); };
     $("#rec").onchange = e => { recu = e.target.checked; };
     document.querySelectorAll("[data-rec]").forEach(b => b.onclick = () => {
-      const s = leerLS("dv7_rec")[b.dataset.rec]; if (!s) return;
-      S = { ...s, view: "menu" }; save(); render(); sync();
+      const s = ponerAlDia(leerLS("dv7_rec")[b.dataset.rec]); if (!s) return;
+      S = { ...s, av: avCompleto(s.av), view: "menu" }; save(); render(); sync();
     });
     document.querySelectorAll("[data-olv]").forEach(b => b.onclick = () => { if (confirm("Se borrará de este computador el avance de este detective. ¿Copiaste su código?")) { olvidar(b.dataset.olv); pinta(); } });
     $("#cu").oninput = e => { curso = e.target.value.toUpperCase().trim(); valida(); };
@@ -230,14 +226,14 @@ function inicio() {
 function menu() {
   const hechas = TODAS.filter(hecha).length;
   $("#main").innerHTML = `<div class="hero">${skyline("hm", 1200, 300)}<div class="ht"><div class="kicker">La Agencia · Detectives de la Verdad</div><h1><em>Bienvenido, detective</em>${esc(S.alias)}</h1>
-    <p>Entrénate en la Escuela, resuelve casos en la ciudad y sube de rango hasta Detective Jefe.</p>
-    <div class="hrk">${emblema(miRango(), 46)}<div><b>${esc(RANGOS[miRango()].n)}</b><span>${totalPts()} / ${maxDe(TODAS)} puntos · ${hechas} de ${TODAS.length} expedientes</span></div></div></div></div>
-  <p class="muted" style="margin:16px 0 0">Elige cómo quieres trabajar hoy. En la Escuela practicas sin puntaje; en las Misiones resuelves casos que suman puntos.</p>
+    <p>Los monstruos del engaño tomaron la ciudad. Estudia, entrénate y véncelos con buenas razones.</p>
+    <div class="hrk">${emblema(miRango(), 46)}<div><b>${esc(RANGOS[miRango()].n)}</b><span>${totalPts()} / ${maxDe(TODAS)} puntos · ${hechas} de ${TODAS.length} monstruos vencidos</span></div></div></div></div>
   <div class="tiles mt">
-    <button class="tile" data-v="e:inicio"><span class="ic">🏫</span><span class="tag pill">Sin puntaje</span><b>Escuela de Detectives</b><span class="s">Entrenamiento: mapas interactivos, ejemplos y contraejemplos, laboratorio de silogismos y práctica libre.</span></button>
-    <button class="tile" data-v="plano"><span class="ic">🗺️</span><span class="tag pill" style="background:var(--redsoft);color:var(--red)">Con puntaje</span><b>Plano de la ciudad</b><span class="s">Misiones por barrio, en 3 niveles. Cada nivel desbloquea el siguiente. ${hechas} de ${TODAS.length} expedientes cerrados.</span></button>
-    <button class="tile" data-v="placa"><span class="ic">🪪</span><b>Mi placa</b><span class="s">Tu avatar, tu rango (${esc(RANGOS[miRango()].n)}), tus insignias y tu código para el profesor.</span></button>
-    <button class="tile" data-v="informe"><span class="ic">📋</span><b>Informe del detective</b><span class="s">Tus resultados por barrio y tus informes escritos, listos para mostrar o imprimir.</span></button>
+    <button class="tile" data-v="e:inicio"><span class="ic">🏫</span><span class="tag pill">Modo estudio</span><b>Escuela de Detectives</b><span class="s">Mapas conceptuales, silogismos que se iluminan y experimentos para tocar.</span></button>
+    <button class="tile" data-v="e:practica"><span class="ic">🏋️</span><span class="tag pill">Sin puntaje</span><b>Campo de Entrenamiento</b><span class="s">Casos nuevos para practicar y preguntas para dialogar.</span></button>
+    <button class="tile gran" data-v="plano"><span class="ic">⚔️</span><span class="tag pill">Con puntaje</span><b>Conquistar la Ciudad</b><span class="s">Vence a los monstruos de cada barrio y une la ciudad. Llevas ${hechas} de ${TODAS.length}.</span><span class="fila">${PIEZAS.map(p => monstruoSVG(p.id, 58, hecha(p.id) ? "ko" : "")).join("")}</span></button>
+    <button class="tile" data-v="placa"><span class="ic">🕵️</span><b>Mi Avatar</b><span class="s">Viste a tu detective y desbloquea accesorios y medallas.</span></button>
+    <button class="tile" data-v="informe"><span class="ic">📋</span><b>Informes</b><span class="s">Tus resultados, tus textos y tu código para el profesor.</span></button>
   </div>
   <p class="mt"><button class="linkb" id="salir">Salir y borrar todo mi avance de este computador</button></p>`;
   document.querySelectorAll("#main [data-v]").forEach(b => b.onclick = () => ir(b.dataset.v));
@@ -246,33 +242,53 @@ function menu() {
 
 /* ---- plano de la ciudad ---- */
 function plano() {
-  $("#main").innerHTML = `<div class="kicker">Misiones con puntaje</div><h2>Plano de la ciudad</h2>
-  <p class="muted">Cada barrio tiene 3 niveles: <b>Pistas</b>, <b>Interrogatorio</b> y <b>Caso cerrado</b>. Entra por un edificio o toca directamente un nivel. Cada nivel superado enciende una parte del barrio y construye un tramo de su puente. ¡Une los tres barrios!</p>
-  <div class="plano">${escenaPlano()}</div>
-  <div class="grid g3 mt">${BARRIOS.map(b => `<div class="card" data-b="${b.id}" style="cursor:pointer;border-top:6px solid ${b.color}"><div style="font-size:1.8rem">${b.icono}</div><h3>${esc(b.nombre)}</h3><p class="muted" style="margin:0;font-size:.92rem">${esc(b.tema)}</p><p style="margin:8px 0 0"><span class="pill">${esc(b.taller)}</span></p><p class="muted" style="margin:8px 0 0;font-size:.9rem">${piezasDe(b).reduce((a, id) => a + sumP(id), 0)} de ${maxDe(piezasDe(b))} puntos${barrioHecho(b) ? " · ✓ despejado" : ""}</p></div>`).join("")}</div>`;
+  $("#main").innerHTML = `<div class="kicker">Modo juego · con puntaje</div><h2>Conquistar la Ciudad</h2>
+  <p class="muted">La ciudad tiene cuatro barrios: Verdad, Principios, Silogismos y Falacias. Cada uno tiene 3 niveles con monstruos. Toca un número para pelear: al vencer se enciende una parte del barrio y avanza su puente.</p>
+  <div class="plano" id="plano">${escenaPlano()}<div class="zm"><button data-z="-" aria-label="Alejar">−</button><button data-z="+" aria-label="Acercar">+</button><button data-z="yo">📍 Mi nivel</button><button data-z="0">Ver todo</button></div></div>
+  <p class="muted" style="font-size:.88rem;margin:8px 0 0">Para acercarte usa la rueda del mouse, los botones o dos dedos. Arrastra para moverte.</p>
+  <div class="grid g4 mt">${BARRIOS.map(b => `<div class="card" data-b="${b.id}" style="cursor:pointer;border-top:6px solid ${b.color}"><div style="font-size:1.8rem">${b.icono}</div><h3>${esc(b.nombre)}</h3><p class="muted" style="margin:0;font-size:.92rem">${esc(b.tema)}</p><p style="margin:8px 0 0"><span class="pill">${esc(b.taller)}</span></p><p class="muted" style="margin:8px 0 0;font-size:.9rem">${piezasDe(b).reduce((a, id) => a + sumP(id), 0)} de ${maxDe(piezasDe(b))} puntos${barrioHecho(b) ? " · ✓ despejado" : ""}</p><div class="fila">${piezasDe(b).map(id => monstruoSVG(id, 54, hecha(id) ? "ko" : pieAbierta(id) ? "" : "sombra")).join("")}</div></div>`).join("")}</div>`;
+  zoomPlano($("#plano"));
   document.querySelectorAll("#main [data-b]").forEach(e => e.onclick = () => ir("b:" + e.dataset.b));
   document.querySelectorAll("#main .plano [data-v]").forEach(e => e.onclick = () => ir(e.dataset.v));
-  document.querySelectorAll("#main .plano [data-lock]").forEach(e => e.onclick = () => toast("Nivel cerrado: termina primero el nivel anterior"));
+  document.querySelectorAll("#main .plano [data-lock]").forEach(e => e.onclick = () => toast("Nivel cerrado: vence primero al monstruo anterior"));
   document.querySelectorAll("#main .plano [tabindex]").forEach(e => e.onkeydown = k => { if (k.key === "Enter" || k.key === " ") { k.preventDefault(); e.onclick(); } });
 }
 
 function barrio(id) {
   const b = BARRIOS.find(x => x.id === id);
-  $("#main").innerHTML = `<p><button class="linkb" data-v="plano">← Plano de la ciudad</button></p><div class="kicker">${esc(b.unidad)} · ${esc(b.taller)}</div><h2>${b.icono} ${esc(b.nombre)}</h2><p class="muted">${esc(b.tema)}</p>
+  $("#main").innerHTML = `<p><button class="linkb" data-v="plano">← Volver a la ciudad</button></p><div class="kicker">${esc(b.unidad)} · ${esc(b.taller)}</div><h2>${b.icono} ${esc(b.nombre)}</h2><p class="muted">${esc(b.tema)}</p>
   <div class="ruta mt">${b.niveles.map((n, k) => {
     const h = nivelHecho(n), ab = nivelAbierto(b, k), sig = ab && !h;
     const p = n.piezas.reduce((a, id) => a + sumP(id), 0), m = maxDe(n.piezas);
     const falta = n.piezas.find(id => !hecha(id));
-    return `<div class="nivel ${h ? "listo" : sig ? "actual" : ab ? "" : "cerrado"}"><div class="bola">${h ? "✓" : ab ? k + 1 : "🔒"}</div><div class="card"><h3>${esc(n.titulo)}</h3><p class="muted" style="margin:0 0 8px">${esc(n.desc)}</p>
-      <p style="margin:0">${ab ? `<button class="btn sm ${h ? "alt" : ""}" data-p="${h ? n.piezas[0] : falta}">${h ? "Ver resultado" : pts(falta).length || S.ini[falta] ? "Continuar" : "Entrar"}</button>` : `<span class="muted">Termina el nivel anterior para abrirlo.</span>`}
-      ${h ? ` <span class="pill" style="background:var(--oksoft);color:#1d6b40">${p} de ${m} puntos</span>` : ""}</p></div></div>`;
+    return `<div class="nivel ${h ? "listo" : sig ? "actual" : ab ? "" : "cerrado"}"><div class="bola">${h ? "✓" : ab ? k + 1 : "🔒"}</div><div class="card enem"><div class="bichos">${n.piezas.map(id => `<figure>${monstruoSVG(id, n.piezas.length > 1 ? 112 : 140, hecha(id) ? "ko" : ab ? "" : "sombra")}<figcaption>${ab ? esc(MONSTRUOS[id].n) : "¿?"}</figcaption></figure>`).join("")}</div><div><h3>${esc(n.titulo)}</h3><p class="muted" style="margin:0 0 8px">${esc(n.desc)}</p>${ab ? n.piezas.map(id => `<p class="fech"><b>${esc(MONSTRUOS[id].n)}${MONSTRUOS[id].jefe ? " · jefe" : ""}:</b> ${esc(MONSTRUOS[id].q)}</p>`).join("") : ""}
+      <p style="margin:0">${ab ? `<button class="btn sm ${h ? "alt" : ""}" data-p="${h ? n.piezas[0] : falta}">${h ? "Ver resultado" : pts(falta).length || S.ini[falta] ? "Seguir el combate" : "⚔️ Enfrentar"}</button>` : `<span class="muted">Vence al monstruo anterior para abrirlo.</span>`}
+      ${h ? ` <span class="pill" style="background:var(--oksoft);color:#1d6b40">${p} de ${m} puntos</span>` : ""}</p></div></div></div>`;
   }).join("")}</div>`;
   document.querySelectorAll("#main [data-v]").forEach(e => e.onclick = () => ir(e.dataset.v));
   document.querySelectorAll("#main [data-p]").forEach(e => e.onclick = () => ir("p:" + e.dataset.p));
 }
 const barrioDe = id => BARRIOS.find(b => piezasDe(b).includes(id));
+const pieAbierta = id => { const b = barrioDe(id); return nivelAbierto(b, b.niveles.findIndex(n => n.piezas.includes(id))); };
 const nivelDe = id => barrioDe(id).niveles.find(n => n.piezas.includes(id));
 const libreta = p => `<div class="libreta"><h4>Libreta de pistas</h4><ul>${p.libreta.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`;
+
+/* ---- combate: el monstruo pierde una parte de su energía con cada pregunta resuelta (los puntos no cambian) ---- */
+const alAzar = l => l[Math.random() * l.length | 0];
+function duelo(id, dice) {
+  const M = MONSTRUOS[id], tot = PZ[id].items.length, van = pts(id).length;
+  return `<div class="duelo" id="duelo" style="--mc:${M.c}"><div class="lado yo">${avatarSVG(S.av, 112, "todo")}</div><div class="medio"><div class="nom">${esc(M.n)}${M.jefe ? ' <span class="jf">JEFE</span>' : ""}</div>
+    <div class="vida" role="img" aria-label="Energía de ${esc(M.n)}: ${tot - van} de ${tot}">${PZ[id].items.map((_, i) => `<i class="${i < tot - van ? "" : "no"}"></i>`).join("")}</div><div class="globo" id="globo">${esc(dice)}</div></div><div class="lado mal">${monstruoSVG(id, 150)}<span class="dano" id="dano"></span></div></div>`;
+}
+function golpe(id, g) { /* g = puntos de la pregunta; 0 = se equivocó y el monstruo se burla */
+  const d = $("#duelo"); if (!d) return; const M = MONSTRUOS[id];
+  d.classList.remove("pega", "ataca", "roza"); void d.offsetWidth; d.classList.add(g > 1 ? "pega" : g ? "roza" : "ataca");
+  if (g) { const v = d.querySelectorAll(".vida i:not(.no)"); if (v.length) v[v.length - 1].classList.add("no"); }
+  $("#dano").textContent = g === 3 ? "¡GOLPE CRÍTICO!" : g === 2 ? "¡Buen golpe!" : g ? "Lo rozaste" : "";
+  const queda = d.querySelectorAll(".vida i:not(.no)").length;
+  $("#globo").textContent = !queda ? M.cae : g === 3 ? alAzar(["¡Auch! ¡Esa razón dolió!", "¡No puede ser!", "¡Mi punto débil!"]) : g === 2 ? "¡Grr! Usaste una pista…" : g ? "¡Ja! Casi te engaño." : alAzar(M.burla);
+  if (!queda) { const c = d.querySelector(".mal .mo"); if (c) c.outerHTML = monstruoSVG(id, 150, "ko"); d.classList.add("fin"); }
+}
 
 /* ---- una pieza (estación o caso) ---- */
 function pieza(id) {
@@ -280,23 +296,23 @@ function pieza(id) {
   const cab = `<p><button class="linkb" data-v="b:${b.id}">← ${esc(b.nombre)}</button></p><div class="kicker">${esc(nv.titulo)}</div><h2>${p.icono || "🔎"} ${esc(p.titulo)}</h2>`;
   const ligar = () => document.querySelectorAll("#main [data-v]").forEach(e => e.onclick = () => ir(e.dataset.v));
   if (!S.ini[id] && n === 0) {
-    $("#main").innerHTML = cab + (p.historia ? `<div class="story">${esc(p.historia)}</div>` : "")
+    $("#main").innerHTML = cab + `<div class="encuentro" style="--mc:${MONSTRUOS[id].c}">${monstruoSVG(id, 210)}<div><div class="kicker">${MONSTRUOS[id].jefe ? "¡Jefe del barrio!" : "¡Un monstruo te cierra el paso!"}</div><h2>${esc(MONSTRUOS[id].n)}</h2><p>${esc(MONSTRUOS[id].q)}</p><p class="globo">${esc(MONSTRUOS[id].burla[0])}</p></div></div>` + (p.historia ? `<div class="story">${esc(p.historia)}</div>` : "")
       + (p.recuerda ? `<div class="card"><h3>Antes de partir, recuerda</h3><div class="rec">${p.recuerda.map(r => `<div><b>${esc(r[0])}:</b> ${esc(r[1])}</div>`).join("")}</div><p class="muted" style="margin:0;font-size:.9rem">¿Quieres repasar más? Visita la Escuela de Detectives.</p></div>` : "")
       + (p.libreta ? libreta(p) : "")
-      + `<p class="mt muted" style="font-size:.9rem">Cada pregunta vale 3 puntos: 3 si aciertas a la primera, 2 con la pista y 1 si te mostramos la respuesta. Si hay solo dos opciones, no hay segundo intento: piénsalo bien.</p><p><button class="btn" id="emp">${p.tipo === "caso" ? "Abrir el caso" : "Comenzar"} →</button></p>`;
+      + `<p class="mt muted" style="font-size:.9rem">Cada buena respuesta le quita energía al monstruo. Cada pregunta vale 3 puntos: 3 si aciertas a la primera, 2 con la pista y 1 si te mostramos la respuesta. Si hay solo dos opciones, no hay segundo intento: piénsalo bien.</p><p><button class="btn" id="emp">⚔️ ¡A combatir!</button></p>`;
     ligar(); $("#emp").onclick = () => { S.ini[id] = 1; save(); render(); };
     return;
   }
   if (n < p.items.length) {
-    $("#main").innerHTML = cab + (p.historia ? (n ? `<details class="story"><summary>Volver a leer la historia</summary>${esc(p.historia)}</details>` : `<div class="story">${esc(p.historia)}</div>`) : "") + (p.libreta ? libreta(p) : "") + `<div class="card mt" id="q"></div>`;
+    $("#main").innerHTML = cab + (p.historia ? (n ? `<details class="story"><summary>Volver a leer la historia</summary>${esc(p.historia)}</details>` : `<div class="story">${esc(p.historia)}</div>`) : "") + (p.libreta ? libreta(p) : "") + duelo(id, S.int && S.int.id === id && S.int.n === n ? alAzar(MONSTRUOS[id].burla) : n ? "¡Todavía no me vences!" : "¡A ver qué tan buen detective eres!") + `<div class="card" id="q"></div>`;
     ligar();
     const dots = `<div class="dots">${p.items.map((_, k) => `<i class="${k < n ? "p" + pts(id)[k] : k === n ? "cur" : ""}"></i>`).join("")}</div>`;
     return pregunta(p.items[n], {
       el: $("#q"), num: n + 1, total: p.items.length, dots, puntos: true,
       /* los intentos se guardan: recargar la página no devuelve los puntos perdidos */
-      previo: S.int && S.int.id === id && S.int.n === n ? S.int : null, intento: (a, mal) => { S.int = { id, n, a, mal }; save(); },
-      fin: g => { const r0 = miRango(); (S.pts[id] = S.pts[id] || []).push(g); S.int = null; save(); sync(); refrescaLado(); if (miRango() > r0) window._asc = miRango(); if (pts(id).length >= PZ[id].items.length) window._cerrado = id; },
-      sigTxt: n + 1 < p.items.length ? "Siguiente →" : "Cerrar el expediente", sig: () => render()
+      previo: S.int && S.int.id === id && S.int.n === n ? S.int : null, intento: (a, mal) => { S.int = { id, n, a, mal }; save(); golpe(id, 0); },
+      fin: g => { const r0 = miRango(), p0 = premios(); (S.pts[id] = S.pts[id] || []).push(g); S.int = null; save(); sync(); refrescaLado(); golpe(id, g); _gana[id] = [...(_gana[id] || []), ...premios().filter(x => !p0.includes(x))]; if (miRango() > r0) window._asc = miRango(); if (pts(id).length >= PZ[id].items.length) window._cerrado = id; },
+      sigTxt: n + 1 < p.items.length ? "Siguiente →" : "¡Monstruo vencido! →", sig: () => render()
     });
   }
   resumen(p, cab, ligar);
@@ -306,13 +322,15 @@ function resumen(p, cab, ligar) {
   const s = sumP(p.id), m = maxPieza(p.id), nv = nivelDe(p.id), b = barrioDe(p.id);
   const sigP = nv.piezas.find(id => !hecha(id));
   const nivelOk = nivelHecho(nv), brOk = barrioHecho(b);
-  $("#main").innerHTML = cab + `<div class="card"><div class="sello ok">Expediente cerrado</div><h3 class="mt">${s} de ${m} puntos ${estrella(p.id) ? "· ★ estrella ganada" : ""}</h3>
+  const gana = (_gana[p.id] || []).map(aPremio); /* lo ganado en este combate */
+  $("#main").innerHTML = cab + `<div class="card enem"><div class="bichos">${monstruoSVG(p.id, 160, "ko")}</div><div><div class="sello ok">¡Vencido!</div><h3 class="mt">${esc(MONSTRUOS[p.id].n)}: “${esc(MONSTRUOS[p.id].cae)}”</h3><h3>${s} de ${m} puntos ${estrella(p.id) ? "· ★ estrella ganada" : ""}</h3>
     <div class="dots">${pts(p.id).map(x => `<i class="p${x}"></i>`).join("")}</div>
     ${nivelOk ? `<p>🎉 <b>${esc(nv.titulo)}</b> superado.${brOk ? ` ¡Despejaste el <b>${esc(b.nombre)}</b>!` : ""}</p>` : ""}
-    <div class="ojo">📌 Antes de cerrar, <button class="linkb" id="cpr">copia tu código</button>${S.rec ? "" : ": sin él, tu avance se pierde al cerrar la pestaña"}.</div></div>`
+    <div class="ojo">📌 Antes de cerrar, <button class="linkb" id="cpr">copia tu código</button>${S.rec ? "" : ": sin él, tu avance se pierde al cerrar la pestaña"}.</div></div></div>`
+    + (gana.length ? `<div class="card mt premio"><h3>🎁 ¡Accesorios desbloqueados!</h3><div class="vest">${gana.map(([f, i]) => `<div class="pz">${miniatura(f, i)}<b>${esc(f[3][i])}</b><small>${esc(f[1])}</small></div>`).join("")}</div><p style="margin:12px 0 0"><button class="btn sm" data-v="placa">Probármelos →</button></p></div>` : "")
     + repaso(p)
-    + (p.informe ? `<div class="card mt"><h3>Informe del detective <span class="pill">sin puntaje en la app</span></h3><p>${esc(p.informe)}</p><div class="arr" aria-label="Frases para empezar">${ARRANQUES.map(a => `<button data-arr="${esc(a)}">${esc(a)}</button>`).join("")}</div><textarea class="field" id="inf" maxlength="700" aria-label="${esc(p.informe)}" placeholder="Escribe aquí (2 o 3 oraciones)…">${esc(S.txt[p.id] || "")}</textarea><p class="muted" style="font-size:.85rem">Revisa: ¿di una razón?, ¿puse un ejemplo?, ¿lo entendería alguien que no jugó? <b>No se envía solo</b>: cópialo o imprímelo desde “Informe del detective”.</p></div>` : "")
-    + `<p class="mt">${sigP ? `<button class="btn" data-v="p:${sigP}">Siguiente expediente →</button>` : `<button class="btn" data-v="b:${b.id}">Volver al barrio →</button>`} <button class="btn alt" data-v="placa">Ver mi placa</button></p>`;
+    + (p.informe ? `<div class="card mt"><h3>Informe del detective <span class="pill">sin puntaje en la app</span></h3><p>${esc(p.informe)}</p><div class="arr" aria-label="Frases para empezar">${ARRANQUES.map(a => `<button data-arr="${esc(a)}">${esc(a)}</button>`).join("")}</div><textarea class="field" id="inf" maxlength="700" aria-label="${esc(p.informe)}" placeholder="Escribe aquí (2 o 3 oraciones)…">${esc(S.txt[p.id] || "")}</textarea><p class="muted" style="font-size:.85rem">Revisa: ¿di una razón?, ¿puse un ejemplo?, ¿lo entendería alguien que no jugó? <b>No se envía solo</b>: cópialo o imprímelo desde “Informes”.</p></div>` : "")
+    + `<p class="mt">${sigP ? `<button class="btn" data-v="p:${sigP}">⚔️ Siguiente monstruo →</button>` : `<button class="btn" data-v="b:${b.id}">Volver al barrio →</button>`} <button class="btn alt" data-v="plano">Ver la ciudad</button></p>`;
   ligar(); celebra(p.id);
   $("#cpr").onclick = () => copiaTexto(codigo(), "Código copiado");
   document.querySelectorAll("[data-arr]").forEach(b => b.onclick = () => { const t = $("#inf"); t.value = (t.value.trim() ? t.value.trimEnd() + " " : "") + b.dataset.arr + " "; t.oninput(); t.focus(); });
@@ -325,7 +343,7 @@ const respuestaDe = it => it.k === "op" ? it.opts[it.a] : it.k === "cl" ? it.fr.
 function repaso(p) {
   const mal = p.items.map((it, i) => [it, pts(p.id)[i]]).filter(x => x[1] < 3);
   if (!mal.length) return `<div class="card mt"><h3>🎯 Todo a la primera</h3><p style="margin:0">Desafío: explícale a un compañero por qué una de las respuestas incorrectas parecía buena.</p></div>`;
-  const sec = { s1: "verdad", c1: "verdad", s2: "principios", c2: "principios", c3: "principios", s3: "silogismos" }[p.id.slice(0, 2)] || "falacias";
+  const sec = { s1: "verdad", c1: "verdad", s2: "principios", c2: "principios", c3: "principios", s3: "silogismos", c4: "silogismos" }[p.id.slice(0, 2)] || "falacias";
   return `<div class="card mt"><h3>🔁 Revisa tus pistas falsas</h3><p class="muted">Un buen detective aprende de sus errores. Antes de abrir cada una, intenta recordar la razón.</p>${mal.map(([it, g]) => `<details class="rep"><summary><span class="pill">${g} de 3</span> ${esc(it.q)}</summary>${it.ctx ? `<div class="ctx">${it.ctx.map(l => `<div>${esc(l)}</div>`).join("")}</div>` : ""}<p style="white-space:pre-line"><b>${esc(respuestaDe(it))}</b></p><p>${esc(it.porque)}</p></details>`).join("")}<p style="margin:10px 0 0"><button class="btn sm alt" data-v="e:${sec}">Repasar en la Escuela</button> <button class="btn sm alt" data-v="e:practica">Practicar con casos nuevos</button></p></div>`;
 }
 
@@ -456,36 +474,41 @@ function insignias() {
     { i: "🏆", t: "Detective Jefe", ok: miRango() === 3 }
   ];
 }
+/* condiciones para desbloquear accesorios (claves de AV_FILAS, en avatar.js) */
+const vencidos = () => TODAS.filter(hecha).length;
+const cumple = c => !c || (c[0] === "r" && c.length === 2 ? miRango() >= +c[1] : c[0] === "n" ? vencidos() >= +c.slice(1) : c === "b*" ? BARRIOS.every(barrioHecho) : c[0] === "b" ? barrioHecho(BARRIOS[c[1] - 1])
+  : c === "racha" ? (S.racha || 0) >= 5 : c === "est5" ? TODAS.filter(estrella).length >= 5 : c === "perf" ? PIEZAS.some(p => p.tipo === "caso" && hecha(p.id) && sumP(p.id) === maxPieza(p.id)) : c.startsWith("dial") ? dialogosHechos() >= +c[4] : false);
+const condTxt = c => c[0] === "r" && c.length === 2 ? "Llega a " + RANGOS[c[1]].n : c[0] === "n" ? (c === "n1" ? "Vence a tu primer monstruo" : "Vence a " + c.slice(1) + " monstruos") : c === "b*" ? "Une los 4 barrios" : c[0] === "b" ? "Conquista el " + BARRIOS[c[1] - 1].nombre
+  : c === "racha" ? "5 seguidas en el Campo de Entrenamiento" : c === "est5" ? "Gana 5 estrellas" : c === "perf" ? "Resuelve un caso sin pistas" : c === "dial1" ? "Termina un diálogo" : "Termina 2 diálogos";
+const premios = () => AV_FILAS.flatMap(f => f[4].map((c, i) => c && cumple(c) ? f[0] + ":" + i : "")).filter(Boolean);
+const _gana = {}, aPremio = x => { const [k, i] = x.split(":"); return [AV_FILAS.find(f => f[0] === k), +i]; };
+const nuevosPremios = () => { const v = S.prem || []; return premios().filter(x => !v.includes(x)).map(aPremio); };
+const ZONA = { lupa: "134 92 104 116", lapicera: "-4 134 108 121", medalla: "26 200 96 108", comp: "-8 104 104 116", guantes: "2 206 92 103", modelo: "0 120 240 184", cabrigo: "0 120 240 184", fondo: "todo" };
+function miniatura(f, i) {
+  if (f[0] === "piel" || f[0][0] === "c" && f[0] !== "comp") return `<span class="gota" style="background:${{ piel: AV.piel, cpelo: AV.pelo, csomb: AV.cSomb, cabrigo: AV.abrigo }[f[0]][i]}"></span>`;
+  const a = S.av.slice(); a[f[2]] = i; if (f[0] === "rostro" || f[0] === "pelo") a[3] = 0;
+  return avatarSVG(a, f[0] === "modelo" ? 96 : 76, ZONA[f[0]] || "cara");
+}
+let _fila = "sombrero";
 function placa() {
-  const r = miRango(), sig = RANGOS[r + 1], av = S.av;
-  const campos = [
-    ["Género", 7, i => AV.genero[i], 0], ["Piel", 0, i => "Tono " + (i + 1), 0], ["Estilo de pelo", 1, i => AV.estilo[i], 0], ["Color de pelo", 2, i => AV.nPelo[i], 0],
-    ["Sombrero", 3, i => AV.sombrero[i], 0, AV.lockSomb], ["Color sombrero", 4, i => AV.nSomb[i], 0], ["Lupa", 5, i => AV.lupa[i], 0, AV.lockLupa], ["Abrigo", 6, i => AV.nAbrigo[i], 0]];
-  const filas = campos.map(([n, k, nom, _, lk]) => {
-    const bl = lk && lk[av[k]] > r;
-    return `<div class="opfila"><b>${n}</b><button data-k="${k}" data-d="-1" aria-label="${n}: anterior">‹</button><div class="v">${esc(nom(av[k]))}</div><button data-k="${k}" data-d="1" aria-label="${n}: siguiente">›</button></div>`;
-  }).join("");
+  const r = miRango(), sig = RANGOS[r + 1], av = S.av, f = AV_FILAS.find(x => x[0] === _fila), nue = nuevosPremios(), ab = premios().length, tot = AV_FILAS.reduce((a, x) => a + x[4].filter(Boolean).length, 0);
   const barra = sig ? Math.min(100, Math.round((pctTotal() - RANGOS[r].min) / (sig.min - RANGOS[r].min) * 100)) : 100;
-  $("#main").innerHTML = `<div class="kicker">Mi placa</div><h2>Detective ${esc(S.alias)}</h2>
-  <div class="avwrap"><div class="avbox">${avatarSVG(av, 200)}<div class="serif" style="font-weight:700;margin-top:4px">${esc(RANGOS[r].n)}</div></div>
-  <div><div class="card"><h3>Personaliza a tu detective</h3>${filas}<p class="muted" style="font-size:.85rem;margin:8px 0 0">Algunos sombreros y lupas se desbloquean al subir de rango.</p></div></div></div>
+  $("#main").innerHTML = `<div class="kicker">Mi avatar</div><h2>Detective ${esc(S.alias)}</h2>
+  <div class="avwrap"><div class="avbox">${avatarSVG(av, 270, "todo")}<div class="placa-n">${emblema(r, 40)}<div><b>${esc(RANGOS[r].n)}</b><small>${ab} de ${tot} premios desbloqueados</small></div></div></div>
+  <div class="vestidor"><div class="filas" role="tablist">${AV_FILAS.map(x => `<button role="tab" aria-selected="${x[0] === _fila}" class="${x[0] === _fila ? "on" : ""}" data-f="${x[0]}">${x[1]}${nue.some(n => n[0] === x) ? "<em></em>" : ""}</button>`).join("")}</div>
+    <div class="vest">${f[3].map((n, i) => { const c = f[4][i], ok = cumple(c), nv = nue.some(x => x[0] === f && x[1] === i); return `<button class="pz ${av[f[2]] === i ? "on" : ""} ${ok ? "" : "bl"}" data-i="${i}" aria-pressed="${av[f[2]] === i}">${miniatura(f, i)}<b>${esc(n)}</b>${ok ? (nv ? '<small class="nv">¡Nuevo!</small>' : "") : `<small>🔒 ${esc(condTxt(c))}</small>`}</button>`; }).join("")}</div></div></div>
   <div class="card mt"><h3>Mi rango: ${esc(RANGOS[r].n)}</h3><div style="height:12px;background:var(--line);border-radius:9px;overflow:hidden"><div style="height:100%;width:${barra}%;background:linear-gradient(90deg,var(--gold),var(--red))"></div></div>
   <p class="muted" style="margin:6px 0 0">${totalPts()} puntos (${Math.round(pctTotal() * 100)} % de todo el juego). ${sig ? `Siguiente rango: <b>${esc(sig.n)}</b> con el ${Math.round(sig.min * 100)} %.` : "¡Llegaste al rango máximo!"}</p>
   <h3 class="mt">Insignias</h3><div class="ins">${insignias().map(x => `<div class="${x.ok ? "" : "no"}"><span>${x.i}</span>${esc(x.t)}</div>`).join("")}</div></div>
-  <div class="card mt"><h3>Mi código (para continuar o para mi profesor)</h3><p class="muted">Copia este código cuando tu profesor lo pida y antes de cerrar la pestaña. Guarda tu avance y tu avatar, pero no tus textos escritos.</p><p style="font-size:.92rem"><label><input type="checkbox" id="rec" ${S.rec ? "checked" : ""}> Recordar mi avance en este computador (solo si es tuyo)</label></p><div class="code" id="cd">${codigo()}</div><p><button class="btn sm teal" id="cp">Copiar código</button></p></div>`;
-  document.querySelectorAll("#main .opfila button").forEach(b => b.onclick = () => {
-    const k = +b.dataset.k, d = +b.dataset.d, max = AV_MAX[k]; let v = av[k];
-    for (let t = 0; t < max; t++) {
-      v = (v + d + max) % max;
-      const lk = k === 3 ? AV.lockSomb[v] : k === 5 ? AV.lockLupa[v] : 0;
-      if (lk <= r) break;
-    }
-    if ((k === 3 && AV.lockSomb[v] > r) || (k === 5 && AV.lockLupa[v] > r)) return toast("Esa opción se desbloquea al subir de rango");
-    av[k] = v; save(); sync(); placa(); refrescaLado();
+  <div class="card mt"><h3>Monstruos vencidos: ${vencidos()} de ${TODAS.length}</h3><div class="album">${TODAS.map(id => `<figure class="${hecha(id) ? "" : "no"}">${monstruoSVG(id, 96, hecha(id) ? "" : "sombra")}<figcaption>${hecha(id) ? esc(MONSTRUOS[id].n) + "<br>" + (estrella(id) ? "★ " : "") + sumP(id) + "/" + maxPieza(id) : "¿?"}</figcaption></figure>`).join("")}</div></div>`;
+  document.querySelectorAll("#main [data-f]").forEach(b => b.onclick = () => { verPremios(f); _fila = b.dataset.f; const y = scrollY; placa(); scrollTo(0, y); $(`#main [data-f="${_fila}"]`).focus({ preventScroll: true }); });
+  document.querySelectorAll("#main .pz").forEach(b => b.onclick = () => {
+    const i = +b.dataset.i; if (!cumple(f[4][i])) return toast("Para desbloquearlo: " + condTxt(f[4][i]));
+    av[f[2]] = i; verPremios(f); save(); sync(); const y = scrollY; placa(); refrescaLado(); $(".top .yo .av").innerHTML = avatarSVG(av, 38); scrollTo(0, y); $(`#main .pz[data-i="${i}"]`).focus({ preventScroll: true });
   });
-  $("#cp").onclick = copiar;
-  $("#rec").onchange = e => { S.rec = e.target.checked; if (!S.rec) olvidar(claveS(S)); save(); toast(S.rec ? "Tu avance quedará guardado en este computador" : "Este computador ya no recordará tu avance"); };
 }
+/* los premios de una fila dejan de ser "nuevos" cuando el alumno ya la miró */
+function verPremios(f) { S.prem = [...new Set([...(S.prem || []), ...premios().filter(x => x.startsWith(f[0] + ":"))])]; save(); refrescaLado(); }
 const copiaTexto = (t, ok) => (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast(ok), () => prompt("Copia este texto:", t));
 function copiar() {
   const tx = $("#cd").textContent;
@@ -494,7 +517,7 @@ function copiar() {
 
 /* ---- informe ---- */
 function informe() {
-  $("#main").innerHTML = `<div class="kicker">Informe del detective</div><h2>${esc(S.alias)} · ${esc(RANGOS[miRango()].n)}</h2>
+  $("#main").innerHTML = `<div class="kicker">Informes</div><h2>${esc(S.alias)} · ${esc(RANGOS[miRango()].n)}</h2>
   ${BARRIOS.map(b => `<h3 class="mt">${b.icono} ${esc(b.nombre)} <span class="muted" style="font-size:.9rem">· ${esc(b.taller)}</span></h3>
   <table><tr><th>Nivel</th><th>Puntos</th><th></th></tr>${b.niveles.map(n => {
     const h = nivelHecho(n); return `<tr><td>${esc(n.titulo)}</td><td>${h ? n.piezas.reduce((a, id) => a + sumP(id), 0) + " de " + maxDe(n.piezas) : '<span class="muted">sin terminar</span>'}</td><td>${n.piezas.every(id => estrella(id)) && h ? "★" : ""}</td></tr>`;
@@ -502,8 +525,9 @@ function informe() {
   <p class="mt"><b>Total: ${totalPts()} de ${maxDe(TODAS)} puntos</b> (${Math.round(pctTotal() * 100)} %)</p>
   ${PIEZAS.filter(p => p.informe && S.txt[p.id]).map(p => `<div class="inf"><b>${esc(p.titulo)}</b><br><span class="muted">${esc(p.informe)}</span><br>${esc(S.txt[p.id])}</div>`).join("")}
   ${dialogosHTML()}
-  <div class="card mt"><h3>Código</h3><div class="code" id="cd">${codigo()}</div><p><button class="btn sm teal" id="cp">Copiar código</button> <button class="btn sm teal" id="cpi">Copiar informe completo</button> <button class="btn sm alt noprint" onclick="window.print()">Imprimir informe</button></p></div>`;
+  <div class="card mt"><h3>Mi código (para continuar o para mi profesor)</h3><p class="muted">Cópialo cuando tu profesor lo pida y antes de cerrar la pestaña. Guarda tu avance y tu avatar, pero no tus textos escritos.</p><p style="font-size:.92rem" class="noprint"><label><input type="checkbox" id="rec" ${S.rec ? "checked" : ""}> Recordar mi avance en este computador (solo si es tuyo)</label></p><div class="code" id="cd">${codigo()}</div><p><button class="btn sm teal" id="cp">Copiar código</button> <button class="btn sm teal" id="cpi">Copiar informe completo</button> <button class="btn sm alt noprint" onclick="window.print()">Imprimir informe</button></p></div>`;
   $("#cp").onclick = copiar;
+  $("#rec").onchange = e => { S.rec = e.target.checked; if (!S.rec) olvidar(claveS(S)); save(); toast(S.rec ? "Tu avance quedará guardado en este computador" : "Este computador ya no recordará tu avance"); };
   $("#cpi").onclick = () => copiaTexto([`Informe de ${S.alias} (${RANGOS[miRango()].n}) · ${totalPts()} de ${maxDe(TODAS)} puntos`,
     ...PIEZAS.filter(p => p.informe && S.txt[p.id]).map(p => `${p.titulo}\n${p.informe}\n${S.txt[p.id]}`), ...dialogosTexto(), "Código: " + codigo()].join("\n\n"), "Informe copiado: pégalo donde te pida tu profesor");
 }

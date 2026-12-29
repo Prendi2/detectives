@@ -13,9 +13,9 @@
 const PRINCIPIOS = ["Identidad", "No contradicción", "Tercero excluido"];
 
 const TALLERES = [
-  { n: 1, nombre: "Taller de la Unidad 1", tema: "Verdad, opinión y creencia", fecha: "12 de abril", piezas: ["s1", "c1"] },
-  { n: 2, nombre: "Taller de la Unidad 2", tema: "Los tres principios lógicos", fecha: "31 de mayo", piezas: ["s2", "c2", "c3"] },
-  { n: 3, nombre: "Repaso de la Unidad 2", tema: "Silogismos y falacias", fecha: "opcional", piezas: ["s3", "s4", "c4"] }
+  { n: 1, nombre: "Taller de la Unidad 1", tema: "Verdad, opinión y creencia", fecha: "12 de abril", piezas: ["s1a", "s1b", "c1"] },
+  { n: 2, nombre: "Taller de la Unidad 2", tema: "Los tres principios lógicos", fecha: "31 de mayo", piezas: ["s2a", "s2b", "c2", "c3"] },
+  { n: 3, nombre: "Repaso de la Unidad 2", tema: "Silogismos y falacias", fecha: "opcional", piezas: ["s3a", "s3b", "c4", "s4a", "s4b", "c5"] }
 ];
 
 const BASE = [
@@ -197,20 +197,36 @@ const PIEZAS = [
   _parte("s2", "s2a", 0, 3, "Pistas: los tres principios"),
   _parte("s2", "s2b", 3, 6, "Interrogatorio: ¿hay contradicción?"),
   _b("c2"), _b("c3"),
-  _b("s3"), _b("s4"), _b("c4")
+  _parte("s3", "s3a", 0, 3, "Pistas: premisas y conclusión"),
+  _parte("s3", "s3b", 3, 6, "Interrogatorio: ¿válido o verdadero?"),
+  { ..._b("c4"), items: _b("c4").items.slice(0, 3) },
+  _parte("s4", "s4a", 0, 3, "Pistas: el chat del curso"),
+  _parte("s4", "s4b", 3, 6, "Interrogatorio: ¿qué truco es?"),
+  { id: "c5", tipo: "caso", icono: "🎪", titulo: "Caso 5: La discusión sigue", unidad: "Unidad 2",
+    historia: "Terminó el recreo, pero la discusión sigue en la sala. Todos hablan a la vez, y cada frase puede esconder un truco.",
+    libreta: ["Valentina acusó a Matías de olvidar su tarea solo porque usa capucha.", "En cada frase, pregúntate: ¿responde a la idea o la esquiva?"],
+    items: [..._b("s4").items.slice(6), _b("c4").items[3]] }
 ];
+/* Orden de las preguntas dentro del código DV7: [pieza, pregunta]. Es el orden con que se crearon los primeros códigos.
+   No lo cambies: así los códigos ya entregados siguen sirviendo aunque los niveles se reorganicen. */
+const ORDEN_CODIGO = [["s1a", 0, 3], ["s1b", 0, 3], ["c1", 0, 3], ["s2a", 0, 3], ["s2b", 0, 3], ["c2"], ["c3"], ["s3a", 0, 3], ["s3b", 0, 3], ["s4a", 0, 3], ["s4b", 0, 3], ["c5", 0, 2], ["c4", 0, 3], ["c5", 2, 3]]
+  .flatMap(([id, d = 0, h]) => { const n = h || PIEZAS.find(p => p.id === id).items.length; return Array.from({ length: n - d }, (_, i) => [id, d + i]); });
 const BARRIOS = [
   { id: "b1", nombre: "Barrio Verdad", icono: "🔎", color: "#1f7a74", unidad: "Unidad 1", tema: "Verdad, opinión y creencia", taller: "Taller U1 · 12 de abril",
     niveles: [{ id: "b1n1", titulo: "Nivel 1 · Pistas", desc: "Reconoce qué es verdad, opinión y creencia.", piezas: ["s1a"] },
               { id: "b1n2", titulo: "Nivel 2 · Interrogatorio", desc: "Testigos, percepciones y verdades “propias”.", piezas: ["s1b"] },
               { id: "b1n3", titulo: "Nivel 3 · Caso cerrado", desc: "Resuelve el caso del rumor del chat.", piezas: ["c1"] }] },
-  { id: "b2", nombre: "Barrio de los Principios", icono: "🧩", color: "#b3261e", unidad: "Unidad 2", tema: "Identidad, no contradicción y tercero excluido", taller: "Taller U2 · 31 de mayo",
+  { id: "b2", nombre: "Barrio Principios", icono: "🧩", color: "#b3261e", unidad: "Unidad 2", tema: "Identidad, no contradicción y tercero excluido", taller: "Taller U2 · 31 de mayo",
     niveles: [{ id: "b2n1", titulo: "Nivel 1 · Pistas", desc: "Descubre qué principio se rompe.", piezas: ["s2a"] },
               { id: "b2n2", titulo: "Nivel 2 · Interrogatorio", desc: "Distingue cuándo hay contradicción y cuándo no.", piezas: ["s2b"] },
               { id: "b2n3", titulo: "Nivel 3 · Casos cerrados", desc: "Dos casos: la pizarra y la caja.", piezas: ["c2", "c3"] }] },
-  { id: "b3", nombre: "Barrio de los Argumentos", icono: "⚖️", color: "#5a4bb0", unidad: "Unidad 2", tema: "Silogismos y falacias", taller: "Repaso (opcional)",
-    niveles: [{ id: "b3n1", titulo: "Nivel 1 · Silogismos", desc: "Premisas, conclusión, validez y verdad.", piezas: ["s3"] },
-              { id: "b3n2", titulo: "Nivel 2 · Falacias", desc: "Caza los trucos en los chats.", piezas: ["s4"] },
-              { id: "b3n3", titulo: "Nivel 3 · Caso cerrado", desc: "Argumentos, validez y trucos en un solo caso.", piezas: ["c4"] }] }
+  { id: "b3", nombre: "Barrio Silogismos", icono: "⚖️", color: "#5a4bb0", unidad: "Unidad 2", tema: "Premisas, conclusión, validez y verdad", taller: "Repaso (opcional)",
+    niveles: [{ id: "b3n1", titulo: "Nivel 1 · Pistas", desc: "Ordena argumentos y descubre si la conclusión se sigue.", piezas: ["s3a"] },
+              { id: "b3n2", titulo: "Nivel 2 · Interrogatorio", desc: "Distingue entre ser válido y ser verdadero.", piezas: ["s3b"] },
+              { id: "b3n3", titulo: "Nivel 3 · Caso cerrado", desc: "Resuelve el caso de la capucha y la tarea.", piezas: ["c4"] }] },
+  { id: "b4", nombre: "Barrio Falacias", icono: "🎭", color: "#c2378a", unidad: "Unidad 2", tema: "Trucos que parecen buenas razones", taller: "Repaso (opcional)",
+    niveles: [{ id: "b4n1", titulo: "Nivel 1 · Pistas", desc: "Encuentra el mensaje con truco en el chat.", piezas: ["s4a"] },
+              { id: "b4n2", titulo: "Nivel 2 · Interrogatorio", desc: "Ponle nombre a cada falacia.", piezas: ["s4b"] },
+              { id: "b4n3", titulo: "Nivel 3 · Caso cerrado", desc: "La discusión sigue: separa razones de trucos.", piezas: ["c5"] }] }
 ];
 const RANGOS = [{ n: "Aprendiz de detective", min: 0 }, { n: "Detective", min: 0.15 }, { n: "Inspector", min: 0.45 }, { n: "Detective Jefe", min: 0.8 }];

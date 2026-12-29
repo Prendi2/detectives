@@ -17,7 +17,7 @@ function profesor() {
   const grabar = () => localStorage.setItem(KEY, JSON.stringify({ cursos: nube ? {} : D.cursos, al: nube ? {} : D.al, ex: D.ex, ambito: D.ambito, cur: D.cur, listas: D.listas, vinc: D.vinc, loc: D.loc }));
   const sel = new Set(), abiertos = new Set();
   let editando = false, editLista = false, verDif = false, user = null, resRaw = [], ajRaw = [], offs = [], offC = null, vivo = true;
-  const AMB = [["b1", "Taller U1 · Barrio Verdad"], ["b2", "Taller U2 · Barrio de los Principios"], ["b3", "Repaso · Barrio de los Argumentos"], ["todo", "Todo el juego"]];
+  const AMB = [["b1", "Taller U1 · Barrio Verdad"], ["b2", "Taller U2 · Barrio Principios"], ["b3", "Repaso · Barrio Silogismos"], ["b4", "Repaso · Barrio Falacias"], ["todo", "Todo el juego"]];
   const idsAmbito = a => a === "todo" ? TODAS : piezasDe(BARRIOS.find(b => b.id === a));
   const notaDe = (pc, ex) => { pc = Math.max(0, Math.min(1, pc)); const v = pc >= ex ? 4 + 3 * (pc - ex) / (1 - ex) : 1 + 3 * pc / ex; return Math.round(v * 10) / 10; };
   const AZ = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -146,7 +146,7 @@ function profesor() {
         <span style="flex:1"></span>
         <div><b>Asignar puntos a los ${sel.size} seleccionados:</b><br><input class="field" id="ap" type="number" value="1" style="width:80px;display:inline-block"> <input class="field" id="am" placeholder="Motivo (opcional)" style="width:220px;display:inline-block"> <button class="btn sm" id="aplicar" ${sel.size ? "" : "disabled"}>Aplicar</button></div>
       </div>
-      <table class="mt"><tr><th><input type="checkbox" id="todos"></th><th>Alumno</th><th>Niveles<br>(U1 · U2 · Arg.)</th><th>Puntos app</th><th>Ajuste (±)</th><th>Total</th><th>Nota</th><th>Última<br>actualización</th><th></th></tr>${filas || `<tr><td colspan="9" class="muted">Aún no hay resultados de este curso. ${nube ? "Llegarán solos cuando los alumnos entren con el código del curso." : "Pega códigos arriba."}</td></tr>`}</table>
+      <table class="mt"><tr><th><input type="checkbox" id="todos"></th><th>Alumno</th><th>Niveles<br>(un renglón por barrio)</th><th>Puntos app</th><th>Ajuste (±)</th><th>Total</th><th>Nota</th><th>Última<br>actualización</th><th></th></tr>${filas || `<tr><td colspan="9" class="muted">Aún no hay resultados de este curso. ${nube ? "Llegarán solos cuando los alumnos entren con el código del curso." : "Pega códigos arriba."}</td></tr>`}</table>
       ${difHTML(claves)}
       <p class="muted mt" style="font-size:.86rem">Nota = escala lineal con la exigencia indicada (4,0 al alcanzarla; 7,0 con todos los puntos), sobre los puntos de la app más tus ajustes del ámbito elegido. Los puntos que asignas valen solo para el ámbito seleccionado al asignarlos. El código de resultado no es una protección fuerte contra trampas.</p>` : ""}
     </div>`;

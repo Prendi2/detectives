@@ -166,7 +166,7 @@ function avatarSVG(av0, px, zona) {
     `<circle cx="120" cy="140" r="150" fill="#ff6a1f" opacity=".28"/><g class="av-llama"><path d="M-6 304Q-10 190 26 130Q28 168 46 172Q34 100 78 40Q74 90 100 100Q100 40 128 4Q126 58 152 92Q168 84 164 46Q206 100 196 170Q212 162 214 134Q250 196 246 304Z" fill="#d6401a" opacity=".85"/><path d="M14 304Q12 220 44 176Q50 206 64 206Q56 140 94 96Q98 130 118 134Q122 88 136 66Q144 118 166 130Q176 122 176 104Q200 156 190 206Q204 204 208 190Q230 236 226 304Z" fill="#ff9a2a" opacity=".85"/></g>`,
     `<circle cx="120" cy="104" r="150" fill="${f("orob")}"/><g class="av-gira">${Array.from({ length: 16 }, (_, i) => `<path d="M114 104L120 -60L126 104Z" fill="#ffe08a" opacity="${i % 2 ? .1 : .22}" transform="rotate(${i * 22.5} 120 104)"/>`).join("")}</g><circle cx="120" cy="92" r="72" fill="none" stroke="#ffe08a" stroke-width="2.5" opacity=".8"/>`][fon];
 
-  const vb = zona === "cara" ? "52 8 136 170" : zona === "torso" ? "0 130 240 170" : "0 -26 240 330", [, , vw, vh] = vb.split(" ").map(Number), w = px || 200;
+  const vb = /\d/.test(zona) ? zona : zona === "cara" ? "52 8 136 170" : zona === "torso" ? "0 130 240 170" : "0 -26 240 330", [, , vw, vh] = vb.split(" ").map(Number), w = px || 200;
   return `<svg class="avs" viewBox="${vb}" width="${w}" height="${Math.round(w * vh / vw)}" role="img" aria-label="Avatar ${chica ? "de la" : "del"} detective"><defs>
     <linearGradient id="${u}piel" x1="0" y1="0" x2="1" y2=".7"><stop offset="0" stop-color="${D(piel, 1.18)}"/><stop offset=".55" stop-color="${piel}"/><stop offset="1" stop-color="${D(piel, .7)}"/></linearGradient>
     ${lg("pelo", D(pelo, 1.28), pelo, D(pelo, .5))}${lg("hat", D(hat, 1.22), hat, D(hat, .45))}${lg("coat", D(coat, 1.22), coat, D(coat, .42))}

@@ -493,28 +493,40 @@ const condTxt = c => c[0] === "r" && c.length === 2 ? "Llega a " + RANGOS[c[1]].
 const premios = () => AV_FILAS.flatMap(f => f[4].map((c, i) => c && cumple(c) ? f[0] + ":" + i : "")).filter(Boolean);
 const _gana = {}, aPremio = x => { const [k, i] = x.split(":"); return [AV_FILAS.find(f => f[0] === k), +i]; };
 const nuevosPremios = () => { const v = S.prem || []; return premios().filter(x => !v.includes(x)).map(aPremio); };
-const ZONA = { lupa: "134 92 104 116", lapicera: "-4 134 108 121", medalla: "26 200 96 108", comp: "-8 104 104 116", guantes: "2 206 92 103", modelo: "0 120 240 184", cabrigo: "0 120 240 184", fondo: "todo" };
+/* recorte de cada figura; sin recorte se ve el detective entero */
+const ZONA = { rostro: "cara", pelo: "cara", lupa: "118 70 126 158", lapicera: "-8 112 126 158", medalla: "16 182 90 113", comp: "-14 80 126 158", guantes: "-4 178 92 115" };
+/* pestañas de Mi Avatar: [título, filas con figura, filas de color] (claves de AV_FILAS, en avatar.js) */
+const AV_TABS = [["Aspecto", ["genero", "pelo"], ["piel", "cpelo"]], ["Rostro", ["rostro"], []], ["Sombreros", ["sombrero"], ["csomb"]], ["Chaquetones", ["modelo"], ["cabrigo"]], ["Lupas", ["lupa"], []],
+  ["Guantes", ["guantes"], []], ["Lapiceras", ["lapicera"], []], ["Medallas", ["medalla"], []], ["Compañeros", ["comp"], []], ["Fondos", ["fondo"], []]];
+const AV_TINTA = { piel: AV.piel, cpelo: AV.pelo, csomb: AV.cSomb, cabrigo: AV.abrigo };
+const filaAv = k => AV_FILAS.find(x => x[0] === k);
 function miniatura(f, i) {
-  if (f[0] === "piel" || f[0][0] === "c" && f[0] !== "comp") return `<span class="gota" style="background:${{ piel: AV.piel, cpelo: AV.pelo, csomb: AV.cSomb, cabrigo: AV.abrigo }[f[0]][i]}"></span>`;
   const a = S.av.slice(); a[f[2]] = i; if (f[0] === "rostro" || f[0] === "pelo") a[3] = 0;
-  return avatarSVG(a, f[0] === "modelo" ? 96 : 76, ZONA[f[0]] || "cara");
+  return avatarSVG(a, 100, ZONA[f[0]] || "todo");
 }
-let _fila = "sombrero";
+let _tab = 0;
 function placa() {
-  const r = miRango(), sig = RANGOS[r + 1], av = S.av, f = AV_FILAS.find(x => x[0] === _fila), nue = nuevosPremios(), ab = premios().length, tot = AV_FILAS.reduce((a, x) => a + x[4].filter(Boolean).length, 0);
+  const r = miRango(), sig = RANGOS[r + 1], av = S.av, T = AV_TABS[_tab], nue = nuevosPremios(), ab = premios().length, tot = AV_FILAS.reduce((a, x) => a + x[4].filter(Boolean).length, 0);
   const barra = sig ? Math.min(100, Math.round((pctTotal() - RANGOS[r].min) / (sig.min - RANGOS[r].min) * 100)) : 100;
-  $("#main").innerHTML = `<div class="kicker">Mi avatar</div><h2>Detective ${esc(S.alias)}</h2>
-  <div class="avwrap"><div class="avbox">${avatarSVG(av, 270, "todo")}<div class="placa-n">${emblema(r, 40)}<div><b>${esc(RANGOS[r].n)}</b><small>${ab} de ${tot} premios desbloqueados</small></div></div></div>
-  <div class="vestidor"><div class="filas" role="tablist">${AV_FILAS.map(x => `<button role="tab" aria-selected="${x[0] === _fila}" class="${x[0] === _fila ? "on" : ""}" data-f="${x[0]}">${x[1]}${nue.some(n => n[0] === x) ? "<em></em>" : ""}</button>`).join("")}</div>
-    <div class="vest">${f[3].map((n, i) => { const c = f[4][i], ok = cumple(c), nv = nue.some(x => x[0] === f && x[1] === i); return `<button class="pz ${av[f[2]] === i ? "on" : ""} ${ok ? "" : "bl"}" data-i="${i}" aria-pressed="${av[f[2]] === i}">${miniatura(f, i)}<b>${esc(n)}</b>${ok ? (nv ? '<small class="nv">¡Nuevo!</small>' : "") : `<small>🔒 ${esc(condTxt(c))}</small>`}</button>`; }).join("")}</div></div></div>
+  const esNuevo = (f, i) => nue.some(x => x[0] === f && x[1] === i), hayNuevo = t => nue.some(n => [...t[1], ...t[2]].includes(n[0][0]));
+  const datos = (f, i) => { const on = av[f[2]] === i, ok = cumple(f[4][i]); return { on, ok, at: `class="${f[0] in AV_TINTA ? "gota" : "pz"}${on ? " on" : ""}${ok ? "" : " bl"}" data-k="${f[0]}" data-i="${i}" aria-pressed="${on}"` }; };
+  const pieza = (f, n, i) => { const d = datos(f, i); return `<button ${d.at}>${miniatura(f, i)}<b>${esc(n)}</b>${d.on ? "<small>Equipado</small>" : !d.ok ? `<small>🔒 ${esc(condTxt(f[4][i]))}</small>` : esNuevo(f, i) ? '<small class="nv">¡Nuevo!</small>' : "<small>Disponible</small>"}</button>`; };
+  const color = (f, n, i) => { const d = datos(f, i), t = esc(d.ok ? n : `${n}. ${condTxt(f[4][i])}`); return `<button ${d.at} title="${t}" aria-label="${t}" style="--g:${AV_TINTA[f[0]][i]}">${d.ok ? (esNuevo(f, i) ? "<em></em>" : "") : "🔒"}</button>`; };
+  $("#main").innerHTML = `<h2 class="avtit">Mi avatar</h2>
+  <div class="avwrap"><div class="avbox">${avatarSVG(av, 270, "todo")}<div class="placa-n">${emblema(r, 40)}<div><b>${esc(S.alias)}</b><small>${esc(RANGOS[r].n)}</small></div></div></div>
+  <div class="vestidor"><div class="filas" role="tablist">${AV_TABS.map((t, k) => `<button role="tab" aria-selected="${k === _tab}" class="${k === _tab ? "on" : ""}" data-f="${k}">${t[0]}${hayNuevo(t) ? "<em></em>" : ""}</button>`).join("")}</div>
+    <p class="vtx">Has ganado ${ab} de ${tot} premios de la Agencia. Cada monstruo que vences te acerca al siguiente.</p>
+    ${T[2].map(filaAv).map(f => `<div class="fcol"><span>${f[1]}</span><div role="group" aria-label="${f[1]}">${f[3].map((n, i) => color(f, n, i)).join("")}</div></div>`).join("")}
+    ${T[1].map(filaAv).map(f => `${T[1].length > 1 ? `<h3 class="vsub">${f[1]}</h3>` : ""}<div class="vest">${f[3].map((n, i) => pieza(f, n, i)).join("")}</div>`).join("")}</div></div>
   <div class="card mt"><h3>Mi rango: ${esc(RANGOS[r].n)}</h3><div style="height:12px;background:var(--line);border-radius:9px;overflow:hidden"><div style="height:100%;width:${barra}%;background:linear-gradient(90deg,var(--gold),var(--red))"></div></div>
   <p class="muted" style="margin:6px 0 0">${totalPts()} puntos (${Math.round(pctTotal() * 100)} % de todo el juego). ${sig ? `Siguiente rango: <b>${esc(sig.n)}</b> con el ${Math.round(sig.min * 100)} %.` : "¡Llegaste al rango máximo!"}</p>
   <h3 class="mt">Insignias</h3><div class="ins">${insignias().map(x => `<div class="${x.ok ? "" : "no"}"><span>${x.i}</span>${esc(x.t)}</div>`).join("")}</div></div>
   <div class="card mt"><h3>Monstruos vencidos: ${vencidos()} de ${TODAS.length}</h3><div class="album">${TODAS.map(id => `<figure class="${hecha(id) ? "" : "no"}">${monstruoSVG(id, 96, hecha(id) ? "" : "sombra")}<figcaption>${hecha(id) ? esc(MONSTRUOS[id].n) + "<br>" + (estrella(id) ? "★ " : "") + sumP(id) + "/" + maxPieza(id) : "¿?"}</figcaption></figure>`).join("")}</div></div>`;
-  document.querySelectorAll("#main [data-f]").forEach(b => b.onclick = () => { verPremios(f); _fila = b.dataset.f; const y = scrollY; placa(); scrollTo(0, y); $(`#main [data-f="${_fila}"]`).focus({ preventScroll: true }); });
-  document.querySelectorAll("#main .pz").forEach(b => b.onclick = () => {
-    const i = +b.dataset.i; if (!cumple(f[4][i])) return toast("Para desbloquearlo: " + condTxt(f[4][i]));
-    av[f[2]] = i; verPremios(f); save(); sync(); const y = scrollY; placa(); refrescaLado(); $(".top .yo .av").innerHTML = avatarSVG(av, 38); scrollTo(0, y); $(`#main .pz[data-i="${i}"]`).focus({ preventScroll: true });
+  const vistos = () => [...T[1], ...T[2]].forEach(k => verPremios(filaAv(k)));
+  document.querySelectorAll("#main [data-f]").forEach(b => b.onclick = () => { vistos(); _tab = +b.dataset.f; const y = scrollY; placa(); scrollTo(0, y); $(`#main [data-f="${_tab}"]`).focus({ preventScroll: true }); });
+  document.querySelectorAll("#main [data-k]").forEach(b => b.onclick = () => {
+    const i = +b.dataset.i, f = filaAv(b.dataset.k); if (!cumple(f[4][i])) return toast("Para desbloquearlo: " + condTxt(f[4][i]));
+    av[f[2]] = i; verPremios(f); save(); sync(); const y = scrollY; placa(); refrescaLado(); $(".top .yo .av").innerHTML = avatarSVG(av, 38); scrollTo(0, y); $(`#main [data-k="${f[0]}"][data-i="${i}"]`).focus({ preventScroll: true });
   });
 }
 /* los premios de una fila dejan de ser "nuevos" cuando el alumno ya la miró */

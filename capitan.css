@@ -78,3 +78,19 @@
 .dt-o{color:#cfcbe4}.clase .cp-cartas.uno{gap:.4em}.clase .cp-cartas.uno .cp-c{font-size:.92em;padding:.45em .8em}
 @media (max-width:640px){.dt-tiras{gap:8px;padding:8px 8px 0}.dt-tiras p{font-size:.84em;padding:6px 8px 8px 30px;min-height:5em}.dt-tiras b{left:5px;top:6px;width:20px;height:20px}.dt-svg{max-height:92px}.dt-luces{gap:5px;padding:6px}.dt-luz{font-size:.7em;padding:5px;gap:5px}.dt-luz i{width:12px;height:12px}}
 @media (prefers-reduced-motion:reduce){.dt-rayos{animation:none!important}.dt-aguja{transition:none}}
+
+/* El juego de los círculos (circulos.js) */
+.cr-fr{list-style:none;margin:0;padding:9px 11px;display:grid;gap:5px;background:#0c1030}
+.cr-fr li{display:flex;align-items:center;gap:9px;border:1px solid #3b4175;border-radius:9px;padding:4px 10px;color:#fff;font-weight:600;line-height:1.25}
+.cr-fr li>b{flex:none;width:1.5em;height:1.5em;border-radius:50%;background:#2a3058;display:grid;place-items:center;font-size:.82em}.cr-fr span{flex:1}
+.cr-fr em{font-style:normal;font-weight:700;font-size:.8em;color:#b4b0cc;white-space:nowrap}.cr-fr .con{background:#1b1740}
+.cr-fr [data-e=si]{border-color:#4fe39a}.cr-fr [data-e=si] em{color:#7df0b8}.cr-fr [data-e=si]>b{background:#1f7a52}
+.cr-fr [data-e=mal]{border-color:#ff8a7c}.cr-fr [data-e=mal] em{color:#ff9c90}.cr-fr [data-e=mal]>b{background:#b3261e}
+.cr-svg{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none}
+.cr [data-j]{transition:transform .55s cubic-bezier(.3,1.2,.5,1)}.cr.mano [data-j]{transition:none}
+.cr .pz circle{fill:var(--c);fill-opacity:.2;stroke:var(--c);stroke-width:3.5}.cr .pz .punto{fill-opacity:1;stroke:#fff}.cr .pz .agarre{fill-opacity:0;stroke:none}
+.cr .pz{cursor:grab;touch-action:none;outline:none}.cr.mano .pz{cursor:grabbing}.cr.fijo .pz{cursor:default}.cr .pz:hover circle{fill-opacity:.32}.cr .pz:hover .punto{fill-opacity:1}.cr .pz:hover .agarre,.cr .pz:focus-visible .agarre{fill-opacity:.18}.cr .pz:focus-visible circle{stroke:#fff}.cr.fijo .pz circle:first-child:not(.agarre){fill-opacity:.2}
+.cr-tx{pointer-events:none}.cr-tx text{font-family:Georgia,serif;font-weight:700;fill:#fff;paint-order:stroke;stroke:#0a1130;stroke-width:5px;stroke-linejoin:round}
+.cr-vi{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.cr-vi small{display:block;font-weight:500;font-size:.8em;margin-top:2px}.cr-vi button:disabled:not(.bien){opacity:.45;cursor:default}
+@media (max-width:640px){.cr-fr{padding:6px;gap:4px}.cr-fr li{font-size:.82em;padding:3px 7px;gap:6px}.cr-tx text{stroke-width:5px;transform-box:fill-box;transform-origin:center;transform:scale(1.35)}}
+@media (prefers-reduced-motion:reduce){.cr [data-j]{transition:none}}

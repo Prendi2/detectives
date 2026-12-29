@@ -303,3 +303,6 @@ body.epic .side{top:62px;height:calc(100vh - 62px)}
 .g4{grid-template-columns:repeat(4,1fr)}
 @media (max-width:1250px){.g4{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:620px){.g4{grid-template-columns:1fr}}
+
+/* elección del detective al entrar */
+.elige{display:grid;grid-template-columns:1fr 1fr;gap:10px}.elige button{display:grid;justify-items:center;gap:4px;padding:8px 8px 9px;border-radius:14px;border:2px solid #59609a;background:radial-gradient(circle at 50% 40%,#39407a,#0f1436);color:#fff;cursor:pointer;font:inherit}.elige button svg{border-radius:10px}.elige button:hover{border-color:#f0c35a}.elige button[aria-pressed=true]{border-color:#ffe08a;box-shadow:0 0 0 3px #c58a12,0 0 22px #c58a1299;color:#ffe08a}

@@ -16,7 +16,7 @@ const AV = {
   lupa: ["Lupa dorada", "Lupa plateada", "Lupa cuadrada", "Gran lupa roja", "Lupa de cristal", "Lupa del Jefe"],
   abrigo: ["#8a6b3e", "#2c3a5c", "#25252d", "#6b2222", "#275a3f", "#b8241c", "#d8d2c4", "#3d2f7d"],
   nAbrigo: ["Arena", "Azul noche", "Negro", "Granate", "Verde bosque", "Rojo fuego", "Blanco", "Violeta"],
-  genero: ["Chico", "Chica"],
+  genero: ["Hombre", "Mujer"],
   modelo: ["Gabardina", "Cuello alto", "Capa", "Blindado", "Gala del Jefe"],
   guantes: ["Sin guantes", "Cuero negro", "Cuero café", "Blancos", "Guanteletes de acero", "Guanteletes de oro"],
   lapicera: ["Sin lapicera", "Lápiz", "Pluma fuente", "Pluma de ave", "Pluma de fuego"],
@@ -36,6 +36,8 @@ const AV_FILAS = [
   ["comp", "Compañero", 13, AV.comp, [0, "n3", "racha", "b1", "est5"]], ["fondo", "Fondo", 14, AV.fondo, [0, "n1", "n4", "b4", "r3"]]
 ];
 const AV_DEF = [1, 0, 0, 2, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0];
+const AV_MUJER = [1, 1, 1, 2, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0]; /* detective inicial si se elige mujer */
+const avInicial = g => (g ? AV_MUJER : AV_DEF).slice();
 const AV_N = AV_DEF.length;
 const AV_MAX = AV_DEF.map((_, i) => AV_FILAS.find(f => f[2] === i)[3].length);
 /* completa un avatar antiguo (8 datos) con las piezas nuevas en cero */
@@ -63,18 +65,21 @@ function avatarSVG(av0, px, zona) {
     ? "M89 82C88 54 102 42 120 42C138 42 152 54 151 82C151 101 145 114 135 125Q127 134 120 135Q113 134 105 125C95 114 89 101 89 82Z"
     : "M88 82C87 54 101 42 120 42C139 42 153 54 152 82C152 98 149 110 143 120L131 134Q120 139 109 134L97 120C91 110 88 98 88 82Z";
   const ojo = (x, s) => `<path d="M${x - 9 * s} 90Q${x - 2 * s} 83.5 ${x + 9 * s} 87.5Q${x + 5 * s} 95 ${x - 2 * s} 94.6Q${x - 7 * s} 94 ${x - 9 * s} 90Z" fill="#f4f1ea"/><circle cx="${x}" cy="89.6" r="4.2" fill="${["#4b7fb8", "#5b8a4a", "#8a5a2a"][(av[0] + av[2]) % 3]}"/><circle cx="${x}" cy="89.6" r="2" fill="#0b0b12"/><circle cx="${x - 1.4}" cy="88" r="1.2" fill="#fff"/><path d="M${x - 10 * s} 90.5Q${x - 2 * s} 82 ${x + 10.5 * s} ${chica ? 85.6 : 87}" fill="none" stroke="#120d0d" stroke-width="${chica ? 2.8 : 2.2}" stroke-linecap="round"/>`;
+  const pesta = chica ? `<path d="M96.5 87.5L91 83.5M98.5 85.5L94.5 81M143.5 87.5L149 83.5M141.5 85.5L145.5 81" stroke="#120d0d" stroke-width="1.7" stroke-linecap="round"/><circle cx="88" cy="103" r="2.6" fill="${oro}"/><circle cx="152" cy="103" r="2.6" fill="${oro}"/>` : "";
   const ceja = `<path d="M94 ${chica ? 79 : 78}Q103 ${chica ? 74 : 75} 113.5 82" transform="translate(${chica ? 0 : 0},0)" fill="none" stroke="${D(pelo, .8)}" stroke-width="${chica ? 3 : 4.6}" stroke-linecap="round"/><path d="M146 ${chica ? 79 : 78}Q137 ${chica ? 74 : 75} 126.5 82" fill="none" stroke="${D(pelo, .8)}" stroke-width="${chica ? 3 : 4.6}" stroke-linecap="round"/>`;
-  const rasgos = `${ojo(105, -1)}${ojo(135, 1)}${ceja}
+  const rasgos = `${ojo(105, -1)}${ojo(135, 1)}${pesta}${ceja}
     <path d="M121 88Q124 100 126.5 106Q123 110.5 116 108.5" fill="none" stroke="${D(piel, .62)}" stroke-width="2" stroke-linecap="round"/>
     ${chica ? `<path d="M110 120Q116 116.5 120 118.4Q124 116.5 131 119.4Q121 126.5 110 120Z" fill="#a83a40"/><path d="M110 120Q120 121.6 131 119.4" stroke="#5c1a22" stroke-width="1.2" fill="none"/>` : `<path d="M108 120.5Q119 123.5 131.5 117.8" fill="none" stroke="${D(piel, .42)}" stroke-width="2.6" stroke-linecap="round"/><path d="M114 127Q120 128.6 126 126.6" fill="none" stroke="${D(piel, .7)}" stroke-width="1.8" stroke-linecap="round"/>`}`;
-  const cabeza = `<path d="M102 116h36v44q-18 16-36 0Z" fill="${D(piel, .68)}"/><ellipse cx="88" cy="92" rx="5" ry="10" fill="${D(piel, .88)}"/><ellipse cx="152" cy="92" rx="5" ry="10" fill="${D(piel, .7)}"/>
+  const cabeza = `<path d="${chica ? "M106 116h28v44q-14 14-28 0Z" : "M102 116h36v44q-18 16-36 0Z"}" fill="${D(piel, .68)}"/><ellipse cx="88" cy="92" rx="5" ry="10" fill="${D(piel, .88)}"/><ellipse cx="152" cy="92" rx="5" ry="10" fill="${D(piel, .7)}"/>
     <path d="${cara}" fill="${f("piel")}"/><clipPath id="${u}cc"><path d="${cara}"/></clipPath>
     <g clip-path="url(#${u}cc)"><path d="M126 36Q132 84 128 104Q142 112 128 142H160V36Z" fill="#1a0d22" opacity=".24"/><path d="M90 100Q97 112 108 128L96 130 84 104Z" fill="#1a0d22" opacity=".16"/>${som ? `<rect x="80" y="36" width="80" height="44" fill="${f("sh")}"/>` : ""}</g>
     ${rasgos}`;
 
   /* ---- pelo ---- */
   const pg = f("pelo"), mech = D(pelo, 1.35); let atras = "", frente = "";
-  if (est === 1) atras = `<path d="M84 74C74 116 74 158 62 196Q92 208 104 178H138Q150 210 180 194C164 158 168 112 156 74Z" fill="${pg}"/><path d="M80 110Q80 156 72 190M162 112Q162 156 172 188" stroke="${mech}" stroke-width="1.6" fill="none" opacity=".5"/>`;
+  if (est === 0 && chica) atras = `<path d="M86 60C72 78 72 112 78 134Q90 142 102 134H138Q150 142 162 134C168 112 168 78 154 60Z" fill="${pg}"/><path d="M80 90Q76 112 82 132M160 90Q164 112 158 132" stroke="${mech}" stroke-width="1.6" fill="none" opacity=".5"/>`;
+  if (est === 1 && chica) atras = `<path d="M88 52C66 74 72 112 64 146Q58 172 70 192Q92 200 102 176L104 130H136L138 176Q150 202 172 190Q182 170 176 146C168 112 174 74 152 52Z" fill="${pg}"/><path d="M78 84Q74 120 72 150Q68 172 76 188M162 84Q166 120 168 150Q172 172 164 188M86 110Q82 150 86 184M154 110Q158 150 154 184" stroke="${mech}" stroke-width="1.6" fill="none" opacity=".5"/>`;
+  else if (est === 1) atras = `<path d="M84 74C74 116 74 158 62 196Q92 208 104 178H138Q150 210 180 194C164 158 168 112 156 74Z" fill="${pg}"/><path d="M80 110Q80 156 72 190M162 112Q162 156 172 188" stroke="${mech}" stroke-width="1.6" fill="none" opacity=".5"/>`;
   if (est === 3) atras = `<path d="M146 56C184 52 196 92 182 128Q178 154 190 172Q160 166 160 130C162 104 158 84 142 74Z" fill="${pg}"/><path d="M160 64Q182 84 172 124Q170 146 178 162" stroke="${mech}" stroke-width="1.6" fill="none" opacity=".5"/>`;
   if (est === 2) { atras = [[84, 66], [78, 84], [82, 102], [156, 66], [162, 84], [158, 102]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="14" fill="${pg}"/>`).join(""); frente = [[90, 56], [102, 44], [118, 39], [134, 43], [148, 55], [108, 54], [128, 53]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="13" fill="${pg}"/><path d="M${x - 6} ${y - 3}a7 7 0 0 1 11-3" stroke="${mech}" stroke-width="1.5" fill="none" opacity=".6"/>`).join(""); }
   else if (est === 4) frente = `<path d="M88 80Q86 42 120 41Q154 42 152 80Q148 58 136 54Q120 49 104 54Q92 58 88 80Z" fill="${pelo}" opacity=".62"/>`;
@@ -162,7 +167,7 @@ function avatarSVG(av0, px, zona) {
     `<circle cx="120" cy="104" r="150" fill="${f("orob")}"/><g class="av-gira">${Array.from({ length: 16 }, (_, i) => `<path d="M114 104L120 -60L126 104Z" fill="#ffe08a" opacity="${i % 2 ? .1 : .22}" transform="rotate(${i * 22.5} 120 104)"/>`).join("")}</g><circle cx="120" cy="92" r="72" fill="none" stroke="#ffe08a" stroke-width="2.5" opacity=".8"/>`][fon];
 
   const vb = zona === "cara" ? "52 8 136 170" : zona === "torso" ? "0 130 240 170" : "0 -26 240 330", [, , vw, vh] = vb.split(" ").map(Number), w = px || 200;
-  return `<svg class="avs" viewBox="${vb}" width="${w}" height="${Math.round(w * vh / vw)}" role="img" aria-label="Avatar del detective"><defs>
+  return `<svg class="avs" viewBox="${vb}" width="${w}" height="${Math.round(w * vh / vw)}" role="img" aria-label="Avatar ${chica ? "de la" : "del"} detective"><defs>
     <linearGradient id="${u}piel" x1="0" y1="0" x2="1" y2=".7"><stop offset="0" stop-color="${D(piel, 1.18)}"/><stop offset=".55" stop-color="${piel}"/><stop offset="1" stop-color="${D(piel, .7)}"/></linearGradient>
     ${lg("pelo", D(pelo, 1.28), pelo, D(pelo, .5))}${lg("hat", D(hat, 1.22), hat, D(hat, .45))}${lg("coat", D(coat, 1.22), coat, D(coat, .42))}
     ${lg("oro", "#fff0b8", "#dba431", "#7a4d08")}${lg("ace", "#eef3fb", "#8c97a8", "#39414f")}
@@ -170,5 +175,5 @@ function avatarSVG(av0, px, zona) {
     <radialGradient id="${u}vid" cx=".35" cy=".3"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset=".6" stop-color="#a9dcff" stop-opacity=".35"/><stop offset="1" stop-color="#ffd36b" stop-opacity=".35"/></radialGradient>
     <radialGradient id="${u}aur"><stop offset="0" stop-color="#7d6bff" stop-opacity=".55"/><stop offset="1" stop-color="#1a1f45" stop-opacity="0"/></radialGradient>
     <radialGradient id="${u}orob"><stop offset="0" stop-color="#ffe08a" stop-opacity=".8"/><stop offset="1" stop-color="#c58a12" stop-opacity="0"/></radialGradient></defs>
-    ${fondo}<g transform="translate(0,15)">${hoAtras}${atras}</g>${ropa}<g transform="translate(0,15)">${cabeza}${frente}${extra}${ho}</g>${meda}${compa}${brazoP}${brazoL}</svg>`;
+    ${fondo}<g transform="translate(0,15)">${hoAtras}${atras}</g>${chica ? `<g transform="translate(9.6,0) scale(.92,1)">${ropa}</g>` : ropa}<g transform="translate(0,15)">${cabeza}${frente}${extra}${ho}</g>${meda}${compa}${brazoP}${brazoL}</svg>`;
 }

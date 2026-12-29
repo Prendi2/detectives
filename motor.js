@@ -156,7 +156,8 @@ function lateral() {
 /* ---- inicio ---- */
 function inicio() {
   let recu = false, alias = aliasAzar(), codeMsg = "", curso = ((location.hash.match(/#curso=([A-Za-z0-9.]+)/) || [])[1] || "").toUpperCase(), cursoMsg = "";
-  const nuevoDet = (al, cu, rec) => ({ alias: al.trim(), curso: cu, av: AV_DEF.slice(), pts: {}, txt: {}, ini: {}, dial: {}, rec, view: "menu" });
+  let gen = null; /* 0 hombre, 1 mujer: se elige al entrar y se puede cambiar en Mi Avatar */
+  const nuevoDet = (al, cu, rec) => ({ alias: al.trim(), curso: cu, av: avInicial(gen), pts: {}, txt: {}, ini: {}, dial: {}, rec, view: "menu" });
   const yaRecordado = cu => { const si = !!leerLS("dv7_rec")[cu + "|" + aliasLimpio(alias)]; if (si) toast("Ese detective ya está guardado aquí: usa “Continuar donde quedaste”"); return si; };
   const pinta = () => {
     $("#root").innerHTML = `<div class="center"><div class="intro"><div class="hero hs">${skyline("hi", 1200, 280)}<div class="ht"><img class="lg" src="logo-csb.png" alt="Colegio San Benito"><div class="kicker" style="margin-top:10px">Colegio San Benito · Filosofía 7°</div>
@@ -171,6 +172,9 @@ function inicio() {
         <label class="muted" style="font-size:.9rem">Tu nombre de detective (<b>no uses tu nombre real</b>)</label>
         <input class="field" id="al" maxlength="22" value="${esc(alias)}" autocomplete="off">
         <p style="margin:6px 0 12px"><button class="linkb" id="az">Inventar otro al azar</button></p>
+        <p class="muted" id="gnt" style="font-size:.9rem;margin:0 0 6px">Elige tu detective para poder entrar</p>
+        <div class="elige" role="group" aria-labelledby="gnt">${[1, 0].map(g => `<button data-g="${g}" aria-pressed="${gen === g}">${avatarSVG(avInicial(g), 84)}<b>${AV.genero[g]}</b></button>`).join("")}</div>
+        <p class="muted" style="font-size:.85rem;margin:6px 0 12px">Después puedes cambiar su pelo, ropa y accesorios en “Mi Avatar”.</p>
         <p style="margin:0 0 12px;font-size:.9rem"><label><input type="checkbox" id="rec" ${recu ? "checked" : ""}> Recordar mi avance en este computador <span class="muted">(solo si es tuyo, no en el del colegio)</span></label></p>
         <button class="btn" id="go">Entrar a la Agencia →</button>
         <p style="margin:8px 0 0"><button class="linkb" id="sc">No tengo código de curso</button></p>
@@ -184,7 +188,8 @@ function inicio() {
       <p style="margin:14px 0 0;font-size:.92rem">¿Eres profesor? <a href="#clase" class="linkb">Abrir el Modo Clase para proyectar</a></p>
       <p class="muted" style="font-size:.82rem;margin-top:16px">${Nube.activa ? "Si entras con un código de curso, tu profesor ve tu nombre de detective, tu curso y tus puntajes (nunca tu nombre real). " : "Esta app no guarda datos en internet. "}Si no marcas “Recordar mi avance”, este se borra al cerrar la pestaña: copia antes tu código desde “Informes”.</p>
     </div></div></div>`;
-    const valida = () => { const c = leerCurso(curso); const ok = c && c.id !== "SC"; $("#cum").innerHTML = !curso ? "" : ok ? `<span style="color:var(--ok);font-weight:700">✓ ${esc(c.colegio)} · curso ${esc(c.nombre)}</span>` : '<span style="color:var(--red)">Ese código de curso no existe. Revísalo con tu profesor.</span>'; $("#go").disabled = aliasLimpio(alias).length < 3 || !ok; };
+    const valida = () => { const c = leerCurso(curso); const ok = c && c.id !== "SC"; $("#cum").innerHTML = !curso ? "" : ok ? `<span style="color:var(--ok);font-weight:700">✓ ${esc(c.colegio)} · curso ${esc(c.nombre)}</span>` : '<span style="color:var(--red)">Ese código de curso no existe. Revísalo con tu profesor.</span>'; $("#go").disabled = aliasLimpio(alias).length < 3 || !ok || gen === null; };
+    document.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { gen = +b.dataset.g; document.querySelectorAll("[data-g]").forEach(x => x.setAttribute("aria-pressed", x === b)); valida(); });
     $("#al").oninput = e => { alias = e.target.value; valida(); };
     $("#rec").onchange = e => { recu = e.target.checked; };
     document.querySelectorAll("[data-rec]").forEach(b => b.onclick = () => {
@@ -195,6 +200,7 @@ function inicio() {
     $("#cu").oninput = e => { curso = e.target.value.toUpperCase().trim(); valida(); };
     $("#sc").onclick = () => {
       if (aliasLimpio(alias).length < 3) return toast("Escribe un nombre de detective de al menos 3 letras");
+      if (gen === null) return toast("Elige tu detective: mujer u hombre");
       if (yaRecordado("SC")) return;
       S = nuevoDet(alias, "SC", recu); save(); render();
     };
@@ -228,7 +234,7 @@ function inicio() {
 /* ---- menú de la Agencia ---- */
 function menu() {
   const hechas = TODAS.filter(hecha).length;
-  $("#main").innerHTML = `<div class="hero">${skyline("hm", 1200, 300)}<div class="ht"><div class="kicker">La Agencia · Detectives de la Verdad</div><h1><em>Bienvenido, detective</em>${esc(S.alias)}</h1>
+  $("#main").innerHTML = `<div class="hero">${skyline("hm", 1200, 300)}<div class="ht"><div class="kicker">La Agencia · Detectives de la Verdad</div><h1><em>${S.av[7] === 1 ? "Bienvenida" : "Bienvenido"}, detective</em>${esc(S.alias)}</h1>
     <p>Los monstruos del engaño tomaron la ciudad. Estudia, entrénate y véncelos con buenas razones.</p>
     <div class="hrk">${emblema(miRango(), 46)}<div><b>${esc(RANGOS[miRango()].n)}</b><span>${totalPts()} / ${maxDe(TODAS)} puntos · ${hechas} de ${TODAS.length} monstruos vencidos</span></div></div></div></div>
   <div class="tiles mt">

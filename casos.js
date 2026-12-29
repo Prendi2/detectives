@@ -220,7 +220,7 @@ const BARRIOS = [
     niveles: [{ id: "b2n1", titulo: "Nivel 1 · Pistas", desc: "Descubre qué principio se rompe.", piezas: ["s2a"] },
               { id: "b2n2", titulo: "Nivel 2 · Interrogatorio", desc: "Distingue cuándo hay contradicción y cuándo no.", piezas: ["s2b"] },
               { id: "b2n3", titulo: "Nivel 3 · Casos cerrados", desc: "Dos casos: la pizarra y la caja.", piezas: ["c2", "c3"] }] },
-  { id: "b3", nombre: "Barrio Silogismos", icono: "⚖️", color: "#5a4bb0", unidad: "Unidad 2", tema: "Premisas, conclusión, validez y verdad", taller: "Repaso (opcional)",
+  { id: "b3", nombre: "Barrio Silogismos", icono: "⚖️", color: "#5a4bb0", unidad: "Unidad 2", tema: "Premisas, conclusión, validez y verdad", taller: "Tarea U2 · clase 5",
     niveles: [{ id: "b3n1", titulo: "Nivel 1 · Pistas", desc: "Ordena argumentos y descubre si la conclusión se sigue.", piezas: ["s3a"] },
               { id: "b3n2", titulo: "Nivel 2 · Interrogatorio", desc: "Distingue entre ser válido y ser verdadero.", piezas: ["s3b"] },
               { id: "b3n3", titulo: "Nivel 3 · Caso cerrado", desc: "Resuelve el caso de la capucha y la tarea.", piezas: ["c4"] }] },

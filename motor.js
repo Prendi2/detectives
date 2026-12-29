@@ -329,9 +329,10 @@ function resumen(p, cab, ligar) {
     <div class="ojo">📌 Antes de cerrar, <button class="linkb" id="cpr">copia tu código</button>${S.rec ? "" : ": sin él, tu avance se pierde al cerrar la pestaña"}.</div></div></div>`
     + (gana.length ? `<div class="card mt premio"><h3>🎁 ¡Accesorios desbloqueados!</h3><div class="vest">${gana.map(([f, i]) => `<div class="pz">${miniatura(f, i)}<b>${esc(f[3][i])}</b><small>${esc(f[1])}</small></div>`).join("")}</div><p style="margin:12px 0 0"><button class="btn sm" data-v="placa">Probármelos →</button></p></div>` : "")
     + repaso(p)
-    + (p.informe ? `<div class="card mt"><h3>Informe del detective <span class="pill">sin puntaje en la app</span></h3><p>${esc(p.informe)}</p><div class="arr" aria-label="Frases para empezar">${ARRANQUES.map(a => `<button data-arr="${esc(a)}">${esc(a)}</button>`).join("")}</div><textarea class="field" id="inf" maxlength="700" aria-label="${esc(p.informe)}" placeholder="Escribe aquí (2 o 3 oraciones)…">${esc(S.txt[p.id] || "")}</textarea><p class="muted" style="font-size:.85rem">Revisa: ¿di una razón?, ¿puse un ejemplo?, ¿lo entendería alguien que no jugó? <b>No se envía solo</b>: cópialo o imprímelo desde “Informes”.</p></div>` : "")
+    + (p.informe ? `<div class="card mt"><h3>Informe del detective <span class="pill">sin puntaje en la app</span></h3><p>${esc(p.informe)}</p><div class="arr" aria-label="Frases para empezar">${ARRANQUES.map(a => `<button data-arr="${esc(a)}">${esc(a)}</button>`).join("")}</div><textarea class="field" id="inf" maxlength="700" aria-label="${esc(p.informe)}" placeholder="Escribe aquí (2 o 3 oraciones)…">${esc(S.txt[p.id] || "")}</textarea><p class="muted" style="font-size:.85rem">Revisa: ¿di una razón?, ¿puse un ejemplo?, ¿lo entendería alguien que no jugó? <b>No se envía solo</b>: copia tu informe y entrégalo en Classroom.</p></div>` : "")
+    + (brOk ? `<div class="card mt"><h3>Último paso: entrega tu informe</h3><p style="margin:0">Revisa que tu respuesta esté escrita. Después copia el informe, pégalo en la tarea de Classroom y entrégala.</p>${classroomHTML(b)}</div>` : "")
     + `<p class="mt">${sigP ? `<button class="btn" data-v="p:${sigP}">⚔️ Siguiente monstruo →</button>` : `<button class="btn" data-v="b:${b.id}">Volver al barrio →</button>`} <button class="btn alt" data-v="plano">Ver la ciudad</button></p>`;
-  ligar(); celebra(p.id);
+  ligar(); ligaClassroom(); celebra(p.id);
   $("#cpr").onclick = () => copiaTexto(codigo(), "Código copiado");
   document.querySelectorAll("[data-arr]").forEach(b => b.onclick = () => { const t = $("#inf"); t.value = (t.value.trim() ? t.value.trimEnd() + " " : "") + b.dataset.arr + " "; t.oninput(); t.focus(); });
   const inf = $("#inf"); if (inf) inf.oninput = () => { S.txt[p.id] = inf.value; save(); };
@@ -515,18 +516,41 @@ function copiar() {
   (navigator.clipboard ? navigator.clipboard.writeText(tx) : Promise.reject()).then(() => toast("Código copiado"), () => { const r = document.createRange(); r.selectNodeContents($("#cd")); getSelection().removeAllRanges(); getSelection().addRange(r); toast("Seleccionado: presiona Ctrl+C"); });
 }
 
+/* ---- informe para Classroom: uno por barrio, con lo que el profesor necesita para poner nota ---- */
+const conTexto = b => piezasDe(b).map(id => PZ[id]).filter(p => p.informe);
+const textoDe = p => (S.txt[p.id] || "").trim();
+const faltaEscribir = b => conTexto(b).filter(p => hecha(p.id) && !textoDe(p));
+function informeClassroom(b) {
+  const ids = piezasDe(b);
+  return ["INFORME DE DETECTIVE · Filosofía 7°",
+    [`Actividad: ${b.taller} · ${b.nombre}`, `Detective: ${S.alias}`, `Curso: ${etiquetaCurso(S.curso)}`, `Fecha del informe: ${new Date().toLocaleDateString("es-CL", { day: "numeric", month: "long", year: "numeric" })}`].join("\n"),
+    [`Casos terminados: ${ids.filter(hecha).length} de ${ids.length}`, `Puntos del barrio: ${ids.reduce((a, id) => a + sumP(id), 0)} de ${maxDe(ids)}`, ...ids.map(id => `- ${PZ[id].titulo}: ${hecha(id) ? sumP(id) + " de " + maxPieza(id) : "sin terminar"}`)].join("\n"),
+    ...conTexto(b).map(p => `${p.informe}\nRespuesta: ${textoDe(p) || "(sin responder)"}`),
+    "Código: " + codigo()].join("\n\n");
+}
+const copiaClassroom = b => {
+  if (faltaEscribir(b).length && !confirm("Te falta escribir una respuesta. ¿Copiar el informe igual?")) return;
+  copiaTexto(informeClassroom(b), "Informe copiado: pégalo en la tarea de Classroom");
+};
+function classroomHTML(b) {
+  const n = piezasDe(b).filter(hecha).length, m = piezasDe(b).length; if (!n) return "";
+  return `<div class="noprint" style="margin:10px 0 4px"><button class="btn sm teal" data-cl="${b.id}">📋 Copiar informe para Classroom</button> <span style="font-size:.92rem;display:block;margin-top:6px">${n === m ? "Barrio completo." : `Llevas ${n} de ${m} casos terminados.`} Pégalo en la tarea de Classroom y entrégala.</span></div>`;
+}
+const ligaClassroom = () => document.querySelectorAll("#main [data-cl]").forEach(x => x.onclick = () => copiaClassroom(BARRIOS.find(b => b.id === x.dataset.cl)));
+
 /* ---- informe ---- */
 function informe() {
   $("#main").innerHTML = `<div class="kicker">Informes</div><h2>${esc(S.alias)} · ${esc(RANGOS[miRango()].n)}</h2>
   ${BARRIOS.map(b => `<h3 class="mt">${b.icono} ${esc(b.nombre)} <span class="muted" style="font-size:.9rem">· ${esc(b.taller)}</span></h3>
   <table><tr><th>Nivel</th><th>Puntos</th><th></th></tr>${b.niveles.map(n => {
     const h = nivelHecho(n); return `<tr><td>${esc(n.titulo)}</td><td>${h ? n.piezas.reduce((a, id) => a + sumP(id), 0) + " de " + maxDe(n.piezas) : '<span class="muted">sin terminar</span>'}</td><td>${n.piezas.every(id => estrella(id)) && h ? "★" : ""}</td></tr>`;
-  }).join("")}</table>`).join("")}
+  }).join("")}</table>${classroomHTML(b)}`).join("")}
   <p class="mt"><b>Total: ${totalPts()} de ${maxDe(TODAS)} puntos</b> (${Math.round(pctTotal() * 100)} %)</p>
-  ${PIEZAS.filter(p => p.informe && S.txt[p.id]).map(p => `<div class="inf"><b>${esc(p.titulo)}</b><br><span class="muted">${esc(p.informe)}</span><br>${esc(S.txt[p.id])}</div>`).join("")}
+  ${PIEZAS.filter(p => p.informe && hecha(p.id)).map(p => `<div class="inf"><b>${esc(p.titulo)}</b><br><span class="muted">${esc(p.informe)}</span><textarea class="field noprint" data-tx="${p.id}" maxlength="700" aria-label="${esc(p.informe)}" placeholder="Escribe aquí (2 o 3 oraciones)…">${esc(S.txt[p.id] || "")}</textarea><div class="soloimp">${esc(S.txt[p.id] || "")}</div></div>`).join("")}
   ${dialogosHTML()}
-  <div class="card mt"><h3>Mi código (para continuar o para mi profesor)</h3><p class="muted">Cópialo cuando tu profesor lo pida y antes de cerrar la pestaña. Guarda tu avance y tu avatar, pero no tus textos escritos.</p><p style="font-size:.92rem" class="noprint"><label><input type="checkbox" id="rec" ${S.rec ? "checked" : ""}> Recordar mi avance en este computador (solo si es tuyo)</label></p><div class="code" id="cd">${codigo()}</div><p><button class="btn sm teal" id="cp">Copiar código</button> <button class="btn sm teal" id="cpi">Copiar informe completo</button> <button class="btn sm alt noprint" onclick="window.print()">Imprimir informe</button></p></div>`;
-  $("#cp").onclick = copiar;
+  <div class="card mt"><h3>Mi código (para continuar o para mi profesor)</h3><p class="muted">Cópialo cuando tu profesor lo pida y antes de cerrar la pestaña. Guarda tu avance y tu avatar, pero no tus textos escritos: si vas a seguir en otro momento, cópialos antes o escríbelos de nuevo aquí arriba.</p><p style="font-size:.92rem" class="noprint"><label><input type="checkbox" id="rec" ${S.rec ? "checked" : ""}> Recordar mi avance en este computador (solo si es tuyo)</label></p><div class="code" id="cd">${codigo()}</div><p><button class="btn sm teal" id="cp">Copiar código</button> <button class="btn sm teal" id="cpi">Copiar informe completo</button> <button class="btn sm alt noprint" onclick="window.print()">Imprimir informe</button></p></div>`;
+  $("#cp").onclick = copiar; ligaClassroom();
+  document.querySelectorAll("[data-tx]").forEach(t => t.oninput = () => { S.txt[t.dataset.tx] = t.value; t.nextElementSibling.textContent = t.value; save(); });
   $("#rec").onchange = e => { S.rec = e.target.checked; if (!S.rec) olvidar(claveS(S)); save(); toast(S.rec ? "Tu avance quedará guardado en este computador" : "Este computador ya no recordará tu avance"); };
   $("#cpi").onclick = () => copiaTexto([`Informe de ${S.alias} (${RANGOS[miRango()].n}) · ${totalPts()} de ${maxDe(TODAS)} puntos`,
     ...PIEZAS.filter(p => p.informe && S.txt[p.id]).map(p => `${p.titulo}\n${p.informe}\n${S.txt[p.id]}`), ...dialogosTexto(), "Código: " + codigo()].join("\n\n"), "Informe copiado: pégalo donde te pida tu profesor");

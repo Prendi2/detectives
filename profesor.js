@@ -112,7 +112,7 @@ function profesor() {
     $("#root").innerHTML = `<div style="max-width:1180px;margin:0 auto;padding:24px 18px 80px">
       <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div class="kicker">Panel del profesor${nube ? " · en vivo" : " · modo local"}</div><span style="flex:1"></span>${nube && user ? `<span class="muted" style="font-size:.85rem">${esc(user.email)}</span> <button class="btn sm alt" id="out">Cerrar sesión</button>` : ""}</div>
       <h2>Mis cursos y resultados</h2>
-      <p class="muted">${nube ? "Crea tus cursos y entrega a los alumnos el código de cada uno: su avance llega solo y se actualiza en vivo." : "Crea tus cursos, entrega a los alumnos el código de cada uno y pega aquí los códigos de resultado que ellos copian desde “Mi placa”. Cada resultado cae solo en su curso."} La lista del curso y los nombres que vincules quedan solo en este computador. <a href="#" id="volver">Volver a la app</a></p>
+      <p class="muted">${nube ? "Crea tus cursos y entrega a los alumnos el código de cada uno: su avance llega solo y se actualiza en vivo." : "Crea tus cursos, entrega a los alumnos el código de cada uno y pega aquí los códigos de resultado que ellos copian desde “Mi placa”. Cada resultado cae solo en su curso."} La lista del curso y los nombres que vincules quedan solo en este computador. <a href="#" id="volver">Volver a la app</a> · <a href="#clase">Modo Clase para proyectar</a></p>
       ${msg ? `<div class="fbbox no" style="margin-bottom:12px">${msg}</div>` : ""}
       <div class="card">
         <h3 style="margin-top:0">Mis cursos ${Object.keys(D.cursos).length ? "" : "· crea el primero"}</h3>

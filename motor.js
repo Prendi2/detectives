@@ -4,6 +4,7 @@
    avatar salen en un código que el profesor carga en #profesor.
    El estado vive en esta pestaña (sessionStorage). Solo si el alumno lo pide, también se
    recuerda en su computador (localStorage, clave dv7_rec).
+   #clase abre el Modo Clase (capitan.js), sin iniciar sesión.
    ============================================================ */
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -109,6 +110,7 @@ function render() {
   document.body.classList.toggle("epic", location.hash !== "#profesor");
   if (location.hash === "#profesor") return profesor();
   if (window._salirPanel) window._salirPanel();
+  if (location.hash === "#clase") return modoClase();
   if (!S || !S.alias) return inicio();
   const r = RANGOS[miRango()];
   $("#root").innerHTML = `<div class="top"><button class="hamb" id="tgside" aria-label="Menú">☰</button><img class="lg" src="logo-csb.png" alt="Colegio San Benito"><span class="tt" data-v="menu">La Agencia · Detectives de la Verdad</span><span class="sp"></span><span id="nube">${nubeTxt()}</span><button class="son" id="son" aria-label="Sonido" title="Sonido">${sonidoOn() ? "🔊" : "🔇"}</button>
@@ -179,6 +181,7 @@ function inicio() {
         <p class="muted" style="color:var(--red);font-size:.9rem;min-height:1.3em">${esc(codeMsg)}</p>
         <button class="btn alt" id="cont">Continuar con mi código</button>
       </div></div>
+      <p style="margin:14px 0 0;font-size:.92rem">¿Eres profesor? <a href="#clase" class="linkb">Abrir el Modo Clase para proyectar</a></p>
       <p class="muted" style="font-size:.82rem;margin-top:16px">${Nube.activa ? "Si entras con un código de curso, tu profesor ve tu nombre de detective, tu curso y tus puntajes (nunca tu nombre real). " : "Esta app no guarda datos en internet. "}Si no marcas “Recordar mi avance”, este se borra al cerrar la pestaña: copia antes tu código desde “Informes”.</p>
     </div></div></div>`;
     const valida = () => { const c = leerCurso(curso); const ok = c && c.id !== "SC"; $("#cum").innerHTML = !curso ? "" : ok ? `<span style="color:var(--ok);font-weight:700">✓ ${esc(c.colegio)} · curso ${esc(c.nombre)}</span>` : '<span style="color:var(--red)">Ese código de curso no existe. Revísalo con tu profesor.</span>'; $("#go").disabled = aliasLimpio(alias).length < 3 || !ok; };
@@ -237,7 +240,7 @@ function menu() {
   </div>
   <p class="mt"><button class="linkb" id="salir">Salir y borrar todo mi avance de este computador</button></p>`;
   document.querySelectorAll("#main [data-v]").forEach(b => b.onclick = () => ir(b.dataset.v));
-  $("#salir").onclick = () => { if (confirm("Se borrará tu avance en este computador, con tus textos escritos. ¿Copiaste tu código? ¿Salir igual?")) { olvidar(claveS(S)); clearTimeout(_tSync); S = null; sessionStorage.removeItem(SK); render(); } };
+  $("#salir").onclick = () => { if (confirm("Se borrará tu avance en este computador, con tus textos escritos. ¿Copiaste tu código? ¿Salir igual?")) { olvidar(claveS(S)); clearTimeout(_tSync); capOlvida(); S = null; sessionStorage.removeItem(SK); render(); } };
 }
 
 /* ---- plano de la ciudad ---- */

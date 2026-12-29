@@ -1,7 +1,7 @@
 /* ============================================================
    ESCUELA DE DETECTIVES · modo entrenamiento (sin puntaje)
    ============================================================ */
-const ESC_SECC = [["verdad", "🔎 Verdad y opinión"], ["principios", "🧩 Tres principios"], ["silogismos", "⚖️ Silogismos"], ["falacias", "🎭 Falacias"]];
+const ESC_SECC = [["capitan", "🧊 El mapa del capitán"], ["verdad", "🔎 Verdad y opinión"], ["principios", "🧩 Tres principios"], ["silogismos", "⚖️ Silogismos"], ["falacias", "🎭 Falacias"]];
 const CAMPO_SECC = [["practica", "🏋️ Práctica libre"], ["dialogo", "💬 Mesa de diálogo"]];
 
 const MAPAS = {
@@ -107,8 +107,8 @@ function escuela(sec) {
   const main = $("#main"), ligaTabs = () => main.querySelectorAll(".tabs button,[data-ir]").forEach(b => b.onclick = () => ir("e:" + (b.dataset.s || b.dataset.ir)));
   const alFinal = `<p class="mt"><button class="btn" data-ir="practica">Practicar lo aprendido →</button></p>`;
   if (sec === "inicio") {
-    const txt = { verdad: ["🔎", "Verdad y opinión", "Mapa conceptual y el misterio del cilindro.", "#1f7a74"], principios: ["🧩", "Los tres principios", "Mapa y tres experimentos para romperlos.", "#b3261e"], silogismos: ["⚖️", "Silogismos", "Ilumina sus partes, anímalos y arma los tuyos.", "#c58a12"], falacias: ["🎭", "Falacias", "Cinco trucos al descubierto, en movimiento.", "#5a4bb0"] };
-    main.innerHTML = cab + `<p class="lead muted">Elige una sala. Aquí nada cuenta para el puntaje: toca, prueba y equivócate.</p><div class="salas">${ESC_SECC.map(([id]) => `<button class="sala" data-ir="${id}" style="--c:${txt[id][3]}"><i>${txt[id][0]}</i><b>${txt[id][1]}</b><span>${txt[id][2]}</span></button>`).join("")}</div>`;
+    const txt = { capitan: ["🧊", "El mapa del capitán", "Martín va directo hacia un hielo. Ayúdalo a pensar mejor antes de decidir.", "#2c6fb0"], verdad: ["🔎", "Verdad y opinión", "Mapa conceptual y el misterio del cilindro.", "#1f7a74"], principios: ["🧩", "Los tres principios", "Mapa y tres experimentos para romperlos.", "#b3261e"], silogismos: ["⚖️", "Silogismos", "Ilumina sus partes, anímalos y arma los tuyos.", "#c58a12"], falacias: ["🎭", "Falacias", "Cinco trucos al descubierto, en movimiento.", "#5a4bb0"] };
+    main.innerHTML = cab + `<p class="lead muted">Elige una sala. Aquí nada cuenta para el puntaje: toca, prueba y equivócate.</p><div class="salas">${ESC_SECC.map(([id]) => `<button class="sala${id === "capitan" ? " ancha" : ""}" data-ir="${id}" style="--c:${txt[id][3]}"><i>${txt[id][0]}</i><b>${txt[id][1]}</b><span>${txt[id][2]}</span></button>`).join("")}</div>`;
     return ligaTabs();
   }
   if (MAPAS[sec]) {
@@ -120,6 +120,7 @@ function escuela(sec) {
     if (sec === "silogismos") { anatomia($("#ana")); cuatroCasos($("#cuatro")); laboratorio($("#lab")); }
     return ligaTabs();
   }
+  if (sec === "capitan") return capitan(cab, ligaTabs);
   if (sec === "practica") return practica(cab, ligaTabs);
   if (sec === "dialogo") return dialogo(cab, ligaTabs);
   ir("e:inicio");

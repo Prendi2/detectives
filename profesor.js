@@ -17,7 +17,7 @@ function profesor() {
   const grabar = () => localStorage.setItem(KEY, JSON.stringify({ cursos: nube ? {} : D.cursos, al: nube ? {} : D.al, ex: D.ex, ambito: D.ambito, cur: D.cur, listas: D.listas, vinc: D.vinc, loc: D.loc }));
   const sel = new Set(), abiertos = new Set();
   let editando = false, editLista = false, verDif = false, user = null, resRaw = [], ajRaw = [], offs = [], offC = null, vivo = true;
-  const AMB = [["b1", "Taller U1 · Barrio Verdad"], ["b2", "Taller U2 · Barrio Principios"], ["b3", "Tarea U2 · Barrio Silogismos"], ["b4", "Repaso · Barrio Falacias"], ["todo", "Todo el juego"]];
+  const AMB = [...BARRIOS.map(b => [b.id, b.nombre]), ["todo", "Todo el juego"]];
   const idsAmbito = a => a === "todo" ? TODAS : piezasDe(BARRIOS.find(b => b.id === a));
   const notaDe = (pc, ex) => { pc = Math.max(0, Math.min(1, pc)); const v = pc >= ex ? 4 + 3 * (pc - ex) / (1 - ex) : 1 + 3 * pc / ex; return Math.round(v * 10) / 10; };
   const AZ = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";

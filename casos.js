@@ -12,15 +12,9 @@
 
 const PRINCIPIOS = ["Identidad", "No contradicción", "Tercero excluido"];
 
-const TALLERES = [
-  { n: 1, nombre: "Taller de la Unidad 1", tema: "Verdad, opinión y creencia", fecha: "12 de abril", piezas: ["s1a", "s1b", "c1"] },
-  { n: 2, nombre: "Taller de la Unidad 2", tema: "Los tres principios lógicos", fecha: "31 de mayo", piezas: ["s2a", "s2b", "c2", "c3"] },
-  { n: 3, nombre: "Repaso de la Unidad 2", tema: "Silogismos y falacias", fecha: "opcional", piezas: ["s3a", "s3b", "c4", "s4a", "s4b", "c5"] }
-];
-
 const BASE = [
-  // ───────────────────────── TALLER 1 ─────────────────────────
-  { id: "s1", tipo: "est", icono: "🔎", titulo: "Verdad, opinión y creencia", unidad: "Unidad 1",
+  // ───────────────────────── VERDAD ─────────────────────────
+  { id: "s1", tipo: "est", icono: "🔎", titulo: "Verdad, opinión y creencia",
     recuerda: [["Verdad", "dice lo que realmente es; se puede comprobar."], ["Opinión", "es un gusto o un juicio personal; puede tener mejores o peores razones."], ["Creencia", "alguien confía en que es así, pero no lo ha comprobado."], ["Percepción", "es lo que alguien ve o entiende, y puede ser distinto de la realidad."]],
     items: [
       { k: "cl", q: "El 7° azul ganó en el recreo y todos hablan a la vez. ¿Qué es cada frase? (Hay un video donde se ven los goles.)", opts: ["Verdad", "Opinión", "Creencia"],
@@ -45,7 +39,7 @@ const BASE = [
         pista: "¿Se puede comprobar con algo más que con la cantidad de personas?", porque: "Que muchos lo crean muestra que se difundió, no que sea verdad." }
     ] },
 
-  { id: "c1", tipo: "caso", icono: "🕵️", titulo: "Caso 1: El rumor del chat", unidad: "Unidad 1",
+  { id: "c1", tipo: "caso", icono: "🕵️", titulo: "Caso 1: El rumor del chat",
     historia: "A las nueve de la noche llega un mensaje al chat del curso: “Mañana suspenden la prueba. Me lo dijo un amigo de otro curso”. En cinco minutos tiene 14 reacciones de alegría.",
     libreta: ["El profesor no ha avisado nada.", "El amigo del otro curso no está en el chat.", "La prueba sigue apareciendo en el calendario."],
     items: [
@@ -61,8 +55,8 @@ const BASE = [
     ],
     informe: "Explica con tus palabras: ¿por qué es peligroso tratar una creencia como si ya fuera una verdad?" },
 
-  // ───────────────────────── TALLER 2 ─────────────────────────
-  { id: "s2", tipo: "est", icono: "🧩", titulo: "Los tres principios lógicos", unidad: "Unidad 2",
+  // ───────────────────────── PRINCIPIOS ─────────────────────────
+  { id: "s2", tipo: "est", icono: "🧩", titulo: "Los tres principios lógicos",
     recuerda: [["Identidad", "cada cosa es lo que es, y no otra."], ["No contradicción", "algo no puede ser y no ser al mismo tiempo y en el mismo sentido."], ["Tercero excluido", "algo es o no es: no hay una tercera posibilidad."]],
     items: [
       { k: "op", q: "Renata dice: “Mi celular está apagado desde ayer”. Un minuto después: “Esta mañana saqué una foto con mi celular y la mandé”. ¿Qué principio no se respeta?", opts: PRINCIPIOS, a: 1, fijo: true,
@@ -84,7 +78,7 @@ const BASE = [
         pista: "Busca dos frases que afirmen y nieguen lo mismo.", porque: "Una afirma y la otra niega lo mismo: no pueden ser verdaderas juntas (no contradicción)." }
     ] },
 
-  { id: "c2", tipo: "caso", icono: "🕵️", titulo: "Caso 2: La pizarra desaparecida", unidad: "Unidad 2",
+  { id: "c2", tipo: "caso", icono: "🕵️", titulo: "Caso 2: La pizarra desaparecida",
     historia: "Desapareció la pizarra digital de la sala. Hay tres sospechosos. La regla del caso es: solo el culpable miente; los otros dos dicen la verdad.",
     libreta: ["Ana: “Yo no fui.”", "Beto: “Fue Carla.”", "Carla: “Beto miente.”", "La cámara de la biblioteca muestra que Beto estuvo ahí toda la tarde."],
     items: [
@@ -107,7 +101,7 @@ const BASE = [
     ],
     informe: "Cuenta en dos oraciones cómo descubriste al culpable usando los principios lógicos." },
 
-  { id: "c3", tipo: "caso", icono: "🕵️", titulo: "Caso 3: La caja", unidad: "Unidad 2",
+  { id: "c3", tipo: "caso", icono: "🕵️", titulo: "Caso 3: La caja",
     historia: "Desapareció el premio que estaba en una caja. El sospechoso está nervioso y dice tres frases seguidas en el mismo minuto.",
     libreta: ["Hay una sola caja.", "Las tres frases las dijo en el mismo minuto.", "En cada frase se rompe un principio distinto."],
     items: [
@@ -121,8 +115,8 @@ const BASE = [
     ],
     informe: "¿Para qué te sirven los tres principios cuando escuchas una discusión?" },
 
-  // ───────────────────────── TALLER 3 ─────────────────────────
-  { id: "s3", tipo: "est", icono: "⚖️", titulo: "Silogismos: premisas y conclusión", unidad: "Unidad 2", lab: "silogismo",
+  // ───────────────────────── SILOGISMOS Y FALACIAS ─────────────────────────
+  { id: "s3", tipo: "est", icono: "⚖️", titulo: "Silogismos: premisas y conclusión", lab: "silogismo",
     recuerda: [["Silogismo", "argumento con dos premisas y una conclusión que se sigue de ellas."], ["Válido", "si las premisas fueran verdaderas, la conclusión tendría que serlo."], ["Verdadero", "dice lo que realmente es. Una frase es verdadera; un argumento es válido o inválido."], ["Ojo", "un argumento puede ser válido y tener una conclusión falsa, si alguna premisa es falsa."]],
     items: [
       { k: "ar", q: "Ordena este argumento: toca primero la premisa mayor, después la premisa menor y al final la conclusión.",
@@ -143,7 +137,7 @@ const BASE = [
         pista: "¿Es verdad que todos los chilenos son futbolistas?", porque: "Un argumento válido solo convence si además sus premisas son verdaderas." }
     ] },
 
-  { id: "s4", tipo: "est", icono: "🎭", titulo: "Cazador de falacias", unidad: "Unidad 2",
+  { id: "s4", tipo: "est", icono: "🎭", titulo: "Cazador de falacias",
     recuerda: [["Ataque personal", "se ataca a la persona en vez de su argumento."], ["Generalización apresurada", "se concluye “todos” con muy pocos casos."], ["Falso dilema", "se presentan solo dos opciones cuando hay más."], ["Apelación a la mayoría", "se dice que algo es verdad porque muchos lo creen."], ["Hombre de paja", "se deforma lo que dijo el otro para atacarlo más fácil."]],
     items: [
       { k: "bu", q: "Lee el chat del curso. Pasa la lupa: marca el mensaje que tiene el truco.", frases: ["Sofi: Propongo que el recreo largo sea los viernes.", "Nico: Buena idea, ya lo hablamos en clases.", "Vale: No le hagan caso a Sofi, siempre llega tarde.", "Mati: Mejor veamos cuántos están de acuerdo."], a: [2],
@@ -168,7 +162,7 @@ const BASE = [
         pista: "Busca la que se apoya en evidencia comprobable.", porque: "Se apoya en una medición repetida y comprobable. Las otras generalizan o atacan a la persona." }
     ] },
 
-  { id: "c4", tipo: "caso", icono: "🕵️", titulo: "Caso 4: La capucha y la tarea", unidad: "Unidad 2",
+  { id: "c4", tipo: "caso", icono: "🕵️", titulo: "Caso 4: La capucha y la tarea",
     historia: "En el recreo, Valentina acusa a Matías de no haber hecho la tarea. Para convencer a todos arma un argumento.",
     libreta: ["Argumento de Valentina: “Todos los que usan capucha olvidan su tarea. Matías usa capucha. Por lo tanto, Matías olvidó su tarea.”"],
     items: [
@@ -202,7 +196,7 @@ const PIEZAS = [
   { ..._b("c4"), items: _b("c4").items.slice(0, 3) },
   _parte("s4", "s4a", 0, 3, "Pistas: el chat del curso"),
   _parte("s4", "s4b", 3, 6, "Interrogatorio: ¿qué truco es?"),
-  { id: "c5", tipo: "caso", icono: "🎪", titulo: "Caso 5: La discusión sigue", unidad: "Unidad 2",
+  { id: "c5", tipo: "caso", icono: "🎪", titulo: "Caso 5: La discusión sigue",
     historia: "Terminó el recreo, pero la discusión sigue en la sala. Todos hablan a la vez, y cada frase puede esconder un truco.",
     libreta: ["Valentina acusó a Matías de olvidar su tarea solo porque usa capucha.", "En cada frase, pregúntate: ¿responde a la idea o la esquiva?"],
     items: [..._b("s4").items.slice(6), _b("c4").items[3]] }
@@ -212,19 +206,19 @@ const PIEZAS = [
 const ORDEN_CODIGO = [["s1a", 0, 3], ["s1b", 0, 3], ["c1", 0, 3], ["s2a", 0, 3], ["s2b", 0, 3], ["c2"], ["c3"], ["s3a", 0, 3], ["s3b", 0, 3], ["s4a", 0, 3], ["s4b", 0, 3], ["c5", 0, 2], ["c4", 0, 3], ["c5", 2, 3]]
   .flatMap(([id, d = 0, h]) => { const n = h || PIEZAS.find(p => p.id === id).items.length; return Array.from({ length: n - d }, (_, i) => [id, d + i]); });
 const BARRIOS = [
-  { id: "b1", nombre: "Barrio Verdad", icono: "🔎", color: "#1f7a74", unidad: "Unidad 1", tema: "Verdad, opinión y creencia", taller: "Taller U1 · 12 de abril",
+  { id: "b1", nombre: "Barrio Verdad", icono: "🔎", color: "#1f7a74", tema: "Verdad, opinión y creencia",
     niveles: [{ id: "b1n1", titulo: "Nivel 1 · Pistas", desc: "Reconoce qué es verdad, opinión y creencia.", piezas: ["s1a"] },
               { id: "b1n2", titulo: "Nivel 2 · Interrogatorio", desc: "Testigos, percepciones y verdades “propias”.", piezas: ["s1b"] },
               { id: "b1n3", titulo: "Nivel 3 · Caso cerrado", desc: "Resuelve el caso del rumor del chat.", piezas: ["c1"] }] },
-  { id: "b2", nombre: "Barrio Principios", icono: "🧩", color: "#b3261e", unidad: "Unidad 2", tema: "Identidad, no contradicción y tercero excluido", taller: "Taller U2 · 31 de mayo",
+  { id: "b2", nombre: "Barrio Principios", icono: "🧩", color: "#b3261e", tema: "Identidad, no contradicción y tercero excluido",
     niveles: [{ id: "b2n1", titulo: "Nivel 1 · Pistas", desc: "Descubre qué principio se rompe.", piezas: ["s2a"] },
               { id: "b2n2", titulo: "Nivel 2 · Interrogatorio", desc: "Distingue cuándo hay contradicción y cuándo no.", piezas: ["s2b"] },
               { id: "b2n3", titulo: "Nivel 3 · Casos cerrados", desc: "Dos casos: la pizarra y la caja.", piezas: ["c2", "c3"] }] },
-  { id: "b3", nombre: "Barrio Silogismos", icono: "⚖️", color: "#5a4bb0", unidad: "Unidad 2", tema: "Premisas, conclusión, validez y verdad", taller: "Tarea U2 · clase 5",
+  { id: "b3", nombre: "Barrio Silogismos", icono: "⚖️", color: "#5a4bb0", tema: "Premisas, conclusión, validez y verdad",
     niveles: [{ id: "b3n1", titulo: "Nivel 1 · Pistas", desc: "Ordena argumentos y descubre si la conclusión se sigue.", piezas: ["s3a"] },
               { id: "b3n2", titulo: "Nivel 2 · Interrogatorio", desc: "Distingue entre ser válido y ser verdadero.", piezas: ["s3b"] },
               { id: "b3n3", titulo: "Nivel 3 · Caso cerrado", desc: "Resuelve el caso de la capucha y la tarea.", piezas: ["c4"] }] },
-  { id: "b4", nombre: "Barrio Falacias", icono: "🎭", color: "#c2378a", unidad: "Unidad 2", tema: "Trucos que parecen buenas razones", taller: "Repaso (opcional)",
+  { id: "b4", nombre: "Barrio Falacias", icono: "🎭", color: "#c2378a", tema: "Trucos que parecen buenas razones",
     niveles: [{ id: "b4n1", titulo: "Nivel 1 · Pistas", desc: "Encuentra el mensaje con truco en el chat.", piezas: ["s4a"] },
               { id: "b4n2", titulo: "Nivel 2 · Interrogatorio", desc: "Ponle nombre a cada falacia.", piezas: ["s4b"] },
               { id: "b4n3", titulo: "Nivel 3 · Caso cerrado", desc: "La discusión sigue: separa razones de trucos.", piezas: ["c5"] }] }

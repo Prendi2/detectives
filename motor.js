@@ -246,7 +246,7 @@ function plano() {
   <p class="muted">La ciudad tiene cuatro barrios: Verdad, Principios, Silogismos y Falacias. Cada uno tiene 3 niveles con monstruos. Toca un número para pelear: al vencer se enciende una parte del barrio y avanza su puente.</p>
   <div class="plano" id="plano">${escenaPlano()}<div class="zm"><button data-z="-" aria-label="Alejar">−</button><button data-z="+" aria-label="Acercar">+</button><button data-z="yo">📍 Mi nivel</button><button data-z="0">Ver todo</button></div></div>
   <p class="muted" style="font-size:.88rem;margin:8px 0 0">Para acercarte usa la rueda del mouse, los botones o dos dedos. Arrastra para moverte.</p>
-  <div class="grid g4 mt">${BARRIOS.map(b => `<div class="card" data-b="${b.id}" style="cursor:pointer;border-top:6px solid ${b.color}"><div style="font-size:1.8rem">${b.icono}</div><h3>${esc(b.nombre)}</h3><p class="muted" style="margin:0;font-size:.92rem">${esc(b.tema)}</p><p style="margin:8px 0 0"><span class="pill">${esc(b.taller)}</span></p><p class="muted" style="margin:8px 0 0;font-size:.9rem">${piezasDe(b).reduce((a, id) => a + sumP(id), 0)} de ${maxDe(piezasDe(b))} puntos${barrioHecho(b) ? " · ✓ despejado" : ""}</p><div class="fila">${piezasDe(b).map(id => monstruoSVG(id, 54, hecha(id) ? "ko" : pieAbierta(id) ? "" : "sombra")).join("")}</div></div>`).join("")}</div>`;
+  <div class="grid g4 mt">${BARRIOS.map(b => `<div class="card" data-b="${b.id}" style="cursor:pointer;border-top:6px solid ${b.color}"><div style="font-size:1.8rem">${b.icono}</div><h3>${esc(b.nombre)}</h3><p class="muted" style="margin:0;font-size:.92rem">${esc(b.tema)}</p><p class="muted" style="margin:8px 0 0;font-size:.9rem">${piezasDe(b).reduce((a, id) => a + sumP(id), 0)} de ${maxDe(piezasDe(b))} puntos${barrioHecho(b) ? " · ✓ despejado" : ""}</p><div class="fila">${piezasDe(b).map(id => monstruoSVG(id, 54, hecha(id) ? "ko" : pieAbierta(id) ? "" : "sombra")).join("")}</div></div>`).join("")}</div>`;
   zoomPlano($("#plano"));
   document.querySelectorAll("#main [data-b]").forEach(e => e.onclick = () => ir("b:" + e.dataset.b));
   document.querySelectorAll("#main .plano [data-v]").forEach(e => e.onclick = () => ir(e.dataset.v));
@@ -256,7 +256,7 @@ function plano() {
 
 function barrio(id) {
   const b = BARRIOS.find(x => x.id === id);
-  $("#main").innerHTML = `<p><button class="linkb" data-v="plano">← Volver a la ciudad</button></p><div class="kicker">${esc(b.unidad)} · ${esc(b.taller)}</div><h2>${b.icono} ${esc(b.nombre)}</h2><p class="muted">${esc(b.tema)}</p>
+  $("#main").innerHTML = `<p><button class="linkb" data-v="plano">← Volver a la ciudad</button></p><div class="kicker">Conquistar la ciudad</div><h2>${b.icono} ${esc(b.nombre)}</h2><p class="muted">${esc(b.tema)}</p>
   <div class="ruta mt">${b.niveles.map((n, k) => {
     const h = nivelHecho(n), ab = nivelAbierto(b, k), sig = ab && !h;
     const p = n.piezas.reduce((a, id) => a + sumP(id), 0), m = maxDe(n.piezas);
@@ -523,7 +523,7 @@ const faltaEscribir = b => conTexto(b).filter(p => hecha(p.id) && !textoDe(p));
 function informeClassroom(b) {
   const ids = piezasDe(b);
   return ["INFORME DE DETECTIVE · Filosofía 7°",
-    [`Actividad: ${b.taller} · ${b.nombre}`, `Detective: ${S.alias}`, `Curso: ${etiquetaCurso(S.curso)}`, `Fecha del informe: ${new Date().toLocaleDateString("es-CL", { day: "numeric", month: "long", year: "numeric" })}`].join("\n"),
+    [`Actividad: ${b.nombre} · ${b.tema}`, `Detective: ${S.alias}`, `Curso: ${etiquetaCurso(S.curso)}`, `Fecha del informe: ${new Date().toLocaleDateString("es-CL", { day: "numeric", month: "long", year: "numeric" })}`].join("\n"),
     [`Casos terminados: ${ids.filter(hecha).length} de ${ids.length}`, `Puntos del barrio: ${ids.reduce((a, id) => a + sumP(id), 0)} de ${maxDe(ids)}`, ...ids.map(id => `- ${PZ[id].titulo}: ${hecha(id) ? sumP(id) + " de " + maxPieza(id) : "sin terminar"}`)].join("\n"),
     ...conTexto(b).map(p => `${p.informe}\nRespuesta: ${textoDe(p) || "(sin responder)"}`),
     "Código: " + codigo()].join("\n\n");
@@ -541,7 +541,7 @@ const ligaClassroom = () => document.querySelectorAll("#main [data-cl]").forEach
 /* ---- informe ---- */
 function informe() {
   $("#main").innerHTML = `<div class="kicker">Informes</div><h2>${esc(S.alias)} · ${esc(RANGOS[miRango()].n)}</h2>
-  ${BARRIOS.map(b => `<h3 class="mt">${b.icono} ${esc(b.nombre)} <span class="muted" style="font-size:.9rem">· ${esc(b.taller)}</span></h3>
+  ${BARRIOS.map(b => `<h3 class="mt">${b.icono} ${esc(b.nombre)} <span class="muted" style="font-size:.9rem">· ${esc(b.tema)}</span></h3>
   <table><tr><th>Nivel</th><th>Puntos</th><th></th></tr>${b.niveles.map(n => {
     const h = nivelHecho(n); return `<tr><td>${esc(n.titulo)}</td><td>${h ? n.piezas.reduce((a, id) => a + sumP(id), 0) + " de " + maxDe(n.piezas) : '<span class="muted">sin terminar</span>'}</td><td>${n.piezas.every(id => estrella(id)) && h ? "★" : ""}</td></tr>`;
   }).join("")}</table>${classroomHTML(b)}`).join("")}

@@ -4,7 +4,7 @@
    avatar salen en un código que el profesor carga en #profesor.
    El estado vive en esta pestaña (sessionStorage). Solo si el alumno lo pide, también se
    recuerda en su computador (localStorage, clave dv7_rec).
-   #clase abre el Modo Clase (capitan.js), sin iniciar sesión.
+   #clase abre el Modo Clase (clase.js), sin iniciar sesión.
    ============================================================ */
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -110,7 +110,7 @@ function render() {
   document.body.classList.toggle("epic", location.hash !== "#profesor");
   if (location.hash === "#profesor") return profesor();
   if (window._salirPanel) window._salirPanel();
-  if (location.hash === "#clase") return modoClase();
+  if (enClase()) return modoClase();
   if (!S || !S.alias) return inicio();
   const r = RANGOS[miRango()];
   $("#root").innerHTML = `<div class="top"><button class="hamb" id="tgside" aria-label="Menú">☰</button><img class="lg" src="logo-csb.png" alt="Colegio San Benito"><span class="tt" data-v="menu">La Agencia · Detectives de la Verdad</span><span class="sp"></span><span id="nube">${nubeTxt()}</span><button class="son" id="son" aria-label="Sonido" title="Sonido">${sonidoOn() ? "🔊" : "🔇"}</button>
@@ -240,7 +240,7 @@ function menu() {
   </div>
   <p class="mt"><button class="linkb" id="salir">Salir y borrar todo mi avance de este computador</button></p>`;
   document.querySelectorAll("#main [data-v]").forEach(b => b.onclick = () => ir(b.dataset.v));
-  $("#salir").onclick = () => { if (confirm("Se borrará tu avance en este computador, con tus textos escritos. ¿Copiaste tu código? ¿Salir igual?")) { olvidar(claveS(S)); clearTimeout(_tSync); capOlvida(); S = null; sessionStorage.removeItem(SK); render(); } };
+  $("#salir").onclick = () => { if (confirm("Se borrará tu avance en este computador, con tus textos escritos. ¿Copiaste tu código? ¿Salir igual?")) { olvidar(claveS(S)); clearTimeout(_tSync); actOlvida(); S = null; sessionStorage.removeItem(SK); render(); } };
 }
 
 /* ---- plano de la ciudad ---- */

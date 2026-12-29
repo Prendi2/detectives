@@ -2,9 +2,7 @@
    EL MAPA DEL CAPITÁN · seis pasos sobre realidad y percepción
    Idea central: el iceberg nunca cambia; cambia lo que Martín entiende.
    Sin puntaje: no toca S.pts, ni los códigos DV7, ni los informes.
-   Dos formas de uso con el mismo contenido:
-   - alumno: vista "e:capitan" (Escuela). Su avance vive en esta pestaña (dv7_cap).
-   - Modo Clase: dirección #clase, sin iniciar sesión, para proyectar.
+   Alumno y Modo Clase: ver clase.js.
    Los textos se corrigen en CAP_PASOS.
    ============================================================ */
 const CAP_PASOS = [
@@ -75,15 +73,7 @@ const CAP_PASOS = [
 ];
 
 /* ---- estado (nunca entra en S) ---- */
-const CAP_SK = "dv7_cap", capNuevo = q => ({ q, paso: 0, ok: CAP_PASOS.map(() => []), rev: [], nube: false, op: null, dec: null, txt: "" });
-let _cap = null, _capClase = null;
-const capGuarda = E => { if (E === _cap) try { sessionStorage.setItem(CAP_SK, JSON.stringify(E)); } catch (e) { } };
-const capOlvida = () => { _cap = null; try { sessionStorage.removeItem(CAP_SK); } catch (e) { } };
-function capAlumno() {
-  const q = claveS(S); if (_cap && _cap.q === q) return _cap;
-  try { _cap = JSON.parse(sessionStorage.getItem(CAP_SK)); } catch (e) { _cap = null; }
-  return _cap = _cap && _cap.q === q ? _cap : capNuevo(q);
-}
+const capNuevo = q => ({ q, paso: 0, ok: CAP_PASOS.map(() => []), rev: [], nube: false, op: null, dec: null, txt: "" });
 const capListo = (E, i) => { const p = CAP_PASOS[i]; return p.items ? E.ok[i].length === p.items.length : p.ops ? E.op === 1 : p.decs ? !!E.dec : !!E.rev[i]; };
 
 /* ---- dibujo: hielo facetado, mar, barco y mapa de Martín ---- */
@@ -187,16 +177,13 @@ function capPanel(raiz, E, clase, cambia) {
   el.querySelectorAll("[data-nube]").forEach(b => b.onclick = () => { E.nube = !E.nube; E.aviso = null; cambia("[data-nube]"); });
   el.querySelectorAll("[data-o]").forEach(b => b.onclick = () => { E.op = +b.dataset.o; const o = p.ops[E.op]; nota(!!o[1], esc(o[2])); cambia(`[data-o="${E.op}"]`); });
   el.querySelectorAll("[data-d]").forEach(b => b.onclick = () => { E.dec = b.dataset.d; E.aviso = { i, ok: E.dec === "vira", t: esc(p.decs[E.dec][1]) }; suena(E.dec === "sigue" ? "no" : "ok"); cambia(`[data-d="${E.dec}"]`); });
-  el.querySelectorAll("[data-mv]").forEach(b => b.onclick = () => { capMueve(E, +b.dataset.mv); cambia("", true); });
+  el.querySelectorAll("[data-mv]").forEach(b => b.onclick = () => { actMueve(ACT.capitan, E, +b.dataset.mv); cambia("", true); });
   el.querySelectorAll("[data-rev]").forEach(b => b.onclick = () => { capRevela(E); cambia("[data-mv='1']"); });
-  const t = el.querySelector("#cpt"); if (t) t.oninput = () => { E.txt = t.value; capGuarda(E); const r = el.querySelector("[data-rev]"); if (r) r.disabled = t.value.trim().length < 15; };
-  const c = el.querySelector("[data-cop]"); if (c) c.onclick = () => copiaTexto(`El mapa del capitán\n${p.q}\n${E.txt.trim()}`, "Respuesta copiada");
-  const z = el.querySelector("[data-cero]"); if (z) z.onclick = () => { if (!E.txt.trim() || confirm("Se borrará tu respuesta. ¿La copiaste?")) { Object.assign(E, capNuevo(E.q)); cambia("", true); } };
+  actTexto(ACT.capitan, E, el, cambia, p.q);
 }
 const capPista = (i, k) => i === 0 ? "Imagina que estás parado en el barco: ¿el agua te deja verlo?"
   : i === 1 ? ["¿Basta con mirar para responderla?", "¿Se contesta mirando, o pregunta cómo pensamos?", "¿Pregunta por el hielo, o por la manera de pensar de Martín?"][k]
     : ["¿Se puede comprobar?", "¿Dice cómo ve algo Martín, o dice otra cosa?", "¿Depende del gusto de cada uno?", "¿Confía en algo sin haberlo comprobado?"][k] + " Lee de nuevo la pista.";
-const capMueve = (E, d) => { E.paso = Math.max(0, Math.min(5, E.paso + d)); E.sel = null; E.aviso = null; };
 /* un toque de "Revelar" muestra una sola cosa: así la clase alcanza a conversar cada tarjeta */
 function capRevela(E) {
   const i = E.paso, p = CAP_PASOS[i];
@@ -207,56 +194,6 @@ function capRevela(E) {
   else { if (p.decs && !E.dec) { E.dec = "vira"; E.aviso = { i, ok: true, t: esc(p.decs.vira[1]) }; } else E.rev[i] = true; }
 }
 const capPuede = E => { const i = E.paso; return i === 4 || i === 5 ? !E.rev[i] : !capListo(E, i); };
-const capPasosHTML = E => `<div class="cp-pasos" role="tablist" aria-label="Pasos">${CAP_PASOS.map((p, k) => `<button role="tab" data-p="${k}" aria-selected="${k === E.paso}" class="${k === E.paso ? "on" : capListo(E, k) ? "ya" : ""}"><i aria-hidden="true">${p.ic}</i><span>${k + 1}. ${p.t}</span></button>`).join("")}</div>`;
 const capDib = () => `<div class="cp-esc">${capEscena()}<p class="cp-pi" aria-live="polite"></p></div>`;
 
-/* ---- alumno ---- */
-function capitan(cab, ligaTabs) {
-  const E = capAlumno(), main = $("#main");
-  main.innerHTML = cab + `<div class="cp cp-al"><div class="cp-top"></div>${capDib()}<div class="cp-panel"></div></div>`; ligaTabs();
-  const raiz = main.querySelector(".cp"), cambia = (foco, arriba) => {
-    raiz.querySelector(".cp-top").innerHTML = capPasosHTML(E); raiz.querySelectorAll("[data-p]").forEach(b => { const k = +b.dataset.p; b.disabled = k > E.paso && !CAP_PASOS.slice(0, k).every((_, x) => capListo(E, x)); b.onclick = () => { capMueve(E, k - E.paso); cambia(`[data-p="${k}"]`); }; });
-    capPinta(raiz, E); capPanel(raiz, E, false, cambia); capGuarda(E);
-    if (arriba) raiz.scrollIntoView({ block: "start" }); if (foco) { const f = raiz.querySelector(foco); if (f) f.focus({ preventScroll: true }); }
-  };
-  cambia();
-}
-
-/* ---- Modo Clase: lo maneja el profesor, proyectado ---- */
-let _reloj = { min: 2, queda: 120, fin: 0, id: null };
-const relojTxt = () => { const s = Math.max(0, Math.ceil(_reloj.queda)); return (s / 60 | 0) + ":" + String(s % 60).padStart(2, "0"); };
-function relojPinta() { const e = $("#cpR"); if (!e) return relojPara(); e.textContent = _reloj.queda <= 0 ? "¡Tiempo!" : relojTxt(); e.classList.toggle("poco", _reloj.queda <= 10); const b = $("#cpGo"); b.textContent = _reloj.id ? "⏸" : "▶"; b.setAttribute("aria-label", _reloj.id ? "Pausar el cronómetro" : "Iniciar el cronómetro"); }
-function relojPara() { clearInterval(_reloj.id); _reloj.id = null; }
-function relojVa() {
-  if (_reloj.id) { relojPara(); return relojPinta(); }
-  if (_reloj.queda <= 0) _reloj.queda = _reloj.min * 60;
-  _reloj.fin = Date.now() + _reloj.queda * 1000;
-  _reloj.id = setInterval(() => { _reloj.queda = (_reloj.fin - Date.now()) / 1000; if (_reloj.queda <= 0) { _reloj.queda = 0; relojPara(); suena("fin"); } relojPinta(); }, 200); relojPinta();
-}
-const relojPon = m => { relojPara(); _reloj.min = m; _reloj.queda = m * 60; relojPinta(); };
-const pantallaCompleta = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => toast("Este navegador no permite pantalla completa: usa F11"));
-function modoClase() {
-  const E = _capClase = _capClase || capNuevo("clase");
-  $("#root").innerHTML = `<div class="clase cp"><header class="cl-top"><b class="cl-t">🧊 El mapa del capitán</b><div class="cp-top"></div><button class="cl-b" id="cpFs" title="Pantalla completa (F)">⛶ Agrandar</button><button class="cl-b" id="cpX">Salir</button></header>
-    <div class="cl-cuerpo"><div class="cl-izq">${capDib()}<div class="cp-bajo"></div></div><div class="cp-panel"></div></div>
-    <footer class="cl-pie"><div class="cl-reloj" role="group" aria-label="Cronómetro"><span id="cpR" role="timer"></span><button class="cl-b" id="cpGo"></button><button class="cl-b" id="cpRe" aria-label="Reiniciar el cronómetro">↺</button>${[1, 2, 3, 5].map(m => `<button class="cl-b min" data-m="${m}">${m} min</button>`).join("")}</div>
-      <button class="cl-b" id="cpCe">Empezar de nuevo</button><span class="sp"></span><button class="cl-b" id="cpA">← Anterior</button><button class="btn cl-rev" id="cpV"></button><button class="cl-b" id="cpS">Siguiente →</button></footer></div>`;
-  const raiz = $("#root .clase"), cambia = foco => {
-    raiz.querySelector(".cp-top").innerHTML = capPasosHTML(E); raiz.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { capMueve(E, +b.dataset.p - E.paso); cambia(); });
-    capPinta(raiz, E); capPanel(raiz, E, true, cambia);
-    const v = $("#cpV"), n = capPuede(E); v.disabled = !n; v.textContent = n ? "Revelar" : "✓ Revelado"; $("#cpA").disabled = !E.paso; $("#cpS").disabled = E.paso === 5;
-    const av = raiz.querySelector(".cp-bajo .cp-fin") || raiz.querySelector(".cp-bajo .cp-fb"), tb = raiz.querySelector(".cp-t"); if (av) av.scrollIntoView({ block: "nearest" }); if (tb) tb.scrollIntoView({ block: "nearest" });
-    if (typeof foco === "string" && foco) { const f = raiz.querySelector(foco); if (f) f.focus({ preventScroll: true }); }
-  };
-  $("#cpV").onclick = () => { capRevela(E); suena("ok"); cambia(); }; $("#cpA").onclick = () => { capMueve(E, -1); cambia(); }; $("#cpS").onclick = () => { capMueve(E, 1); cambia(); };
-  $("#cpCe").onclick = () => { Object.assign(E, capNuevo("clase")); relojPon(_reloj.min); cambia(); };
-  $("#cpFs").onclick = pantallaCompleta; $("#cpX").onclick = () => { relojPara(); if (document.fullscreenElement) document.exitFullscreen(); location.hash = ""; };
-  $("#cpGo").onclick = relojVa; $("#cpRe").onclick = () => relojPon(_reloj.min); raiz.querySelectorAll("[data-m]").forEach(b => b.onclick = () => relojPon(+b.dataset.m));
-  relojPinta(); cambia();
-}
-/* teclado y control remoto de presentaciones: ← → cambian de paso, R revela, F pantalla completa */
-document.addEventListener("keydown", e => {
-  if (location.hash !== "#clase" || e.ctrlKey || e.metaKey || e.altKey) return;
-  const id = { ArrowRight: "cpS", PageDown: "cpS", ArrowLeft: "cpA", PageUp: "cpA", r: "cpV", R: "cpV", f: "cpFs", F: "cpFs" }[e.key], b = id && document.getElementById(id);
-  if (b && !b.disabled) { e.preventDefault(); b.click(); }
-});
+ACT.capitan = { t: "El mapa del capitán", ic: "🧊", sk: "dv7_cap", pasos: CAP_PASOS, nuevo: capNuevo, listo: capListo, dib: capDib, pinta: capPinta, panel: capPanel, revela: capRevela, puede: capPuede };

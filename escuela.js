@@ -239,34 +239,52 @@ function laboratorio(L) {
 /* ---- práctica libre: preguntas de practica.js, sin puntos ----
    Antes de responder, el alumno dice cuánto sabe. Al final compara su seguridad con sus aciertos. */
 const CERTEZA = [["sé", "✅ Lo sé: tengo razones"], ["creo", "🤔 Lo creo, sin estar seguro"], ["adivino", "🎲 Estoy adivinando"]];
+/* dificultad (campo n de practica.js) y temas: [clave, ícono, nombre, color, sala de la Escuela para repasar] */
+const DIFIC = [["Fácil", "Reconocer", "Una idea a la vez, para empezar.", "#2e9d6a"], ["Medio", "Comparar", "Casos que se parecen y hay que distinguir.", "#c58a12"], ["Difícil", "Pensar dos veces", "La primera respuesta puede engañar.", "#b3463e"]];
+const ENT_TEMAS = [["verdad", "🔎", "Verdad, opinión y creencia", "#1f7a74"], ["principios", "🧩", "Principios", "#8a5fd0"], ["silogismos", "⚖️", "Silogismos", "#c58a12"], ["falacias", "🎭", "Falacias", "#b3463e"], ["mezcla", "🌀", "Mezcla de todo", "#2c6fb0"]];
+const ENT_N = 6, _vistas = new Set(); let _dif = 1, _racha = 0, _entDe = null;
+const entMejor = (t, d) => ((S.ent || {})[t] || [])[d - 1];
+/* elige primero las preguntas que no han salido en esta visita */
+function entRonda(t, d) {
+  const de = (t === "mezcla" ? Object.values(PRACTICA).flat() : PRACTICA[t]).filter(x => x.n === d); let nue = shuffle(de.filter(x => !_vistas.has(x)));
+  if (nue.length < ENT_N) { const ya = shuffle(de.filter(x => _vistas.has(x))).slice(0, ENT_N - nue.length); de.forEach(x => _vistas.delete(x)); nue = [...nue, ...ya]; }
+  nue = nue.slice(0, ENT_N); nue.forEach(x => _vistas.add(x)); return shuffle(nue);
+}
 function practica(cab, ligaTabs) {
-  const main = $("#main");
-  const nom = { mezcla: "Mezcla de todo", verdad: "Verdad, opinión y creencia", principios: "Principios", silogismos: "Silogismos", falacias: "Falacias" };
-  main.innerHTML = cab + `<p class="muted">Elige un tema: son 8 casos nuevos, sin puntos. Antes de responder, di si lo <b>sabes</b>, lo <b>crees</b> o estás <b>adivinando</b>: conocer lo que uno sabe y lo que no sabe también es pensar bien.</p><div class="opts">${Object.keys(nom).map(k => `<button class="btn alt sm" data-t="${k}">${nom[k]}</button>`).join("")}</div>`;
-  ligaTabs();
-  main.querySelectorAll("[data-t]").forEach(b => b.onclick = () => {
-    const pool = shuffle(b.dataset.t === "mezcla" ? Object.values(PRACTICA).flat() : PRACTICA[b.dataset.t]).slice(0, 8);
-    let n = 0, racha = 0; const reg = [];
+  const main = $("#main"); if (_entDe !== S.alias) { _entDe = S.alias; _dif = 1; _racha = 0; _vistas.clear(); } /* otro alumno en el mismo computador */
+  const menu = foco => {
+    main.innerHTML = cab + `<h3 class="ent-h">1. Elige la dificultad</h3><div class="difs" role="group" aria-label="Dificultad">${DIFIC.map((x, k) => `<button class="dif ${_dif === k + 1 ? "on" : ""}" data-d="${k + 1}" aria-pressed="${_dif === k + 1}" style="--c:${x[3]}"><i aria-hidden="true">${"<u></u>".repeat(k + 1)}</i><b>${x[0]}</b><span><strong>${x[1]}.</strong> ${x[2]}</span></button>`).join("")}</div>
+      <h3 class="ent-h">2. Elige el tema</h3><div class="temas">${ENT_TEMAS.map(([k, ic, n, c]) => { const m = entMejor(k, _dif); return `<button class="tema" data-t="${k}" style="--c:${c}"><i aria-hidden="true">${ic}</i><b>${n}</b><span>${m == null ? "Sin practicar" : `Mejor ronda: ${m} de ${ENT_N}`}</span></button>`; }).join("")}</div>
+      <p class="muted">Cada ronda trae ${ENT_N} casos, sin puntos. Antes de responder, di si lo <b>sabes</b>, lo <b>crees</b> o estás <b>adivinando</b>: conocer lo que uno sabe y lo que no sabe también es pensar bien.</p>`;
+    ligaTabs(); main.querySelectorAll("[data-d]").forEach(b => b.onclick = () => { _dif = +b.dataset.d; const y = scrollY; menu(`[data-d="${_dif}"]`); scrollTo(0, y); });
+    main.querySelectorAll("[data-t]").forEach(b => b.onclick = () => ronda(b.dataset.t)); if (foco) main.querySelector(foco).focus({ preventScroll: true });
+  };
+  const ronda = tema => {
+    const pool = entRonda(tema, _dif), dif = _dif, T = ENT_TEMAS.find(x => x[0] === tema), D = DIFIC[dif - 1], sello = `<div class="ent-s" style="--c:${D[3]}">${D[0]} · ${T[2]}</div>`;
+    let n = 0; const reg = [];
     const balance = () => {
       const de = i => reg.filter(r => r.c === i), bien = l => l.filter(r => r.ok).length, sab = de(0), adi = de(2);
       const msg = sab.length && bien(sab) < sab.length ? "Hubo cosas que dabas por sabidas y no lo eran. Le pasa a todo el mundo: por eso conviene preguntarse “¿qué razones tengo?”."
         : sab.length ? "Cuando dijiste “lo sé”, lo sabías de verdad. ¡Eso es conocer tus razones!"
-        : bien(adi) + bien(de(1)) >= 6 ? "Sabes más de lo que crees. La próxima vez, busca la razón y atrévete a decir “lo sé”." : "Reconocer que uno no sabe es el primer paso para aprender. Repasa el mapa y vuelve.";
+        : bien(adi) + bien(de(1)) >= ENT_N - 1 ? "Sabes más de lo que crees. La próxima vez, busca la razón y atrévete a decir “lo sé”." : "Reconocer que uno no sabe es el primer paso para aprender. Repasa el mapa y vuelve.";
       return `<table>${CERTEZA.map((c, i) => de(i).length ? `<tr><td>${c[1]}</td><td><b>${bien(de(i))} de ${de(i).length}</b> a la primera</td></tr>` : "").join("")}</table><p>${msg}</p>`;
     };
     const paso = () => {
       if (n >= pool.length) {
-        suena("fin");
-        main.innerHTML = cab + `<div class="card"><div class="sello ok">Entrenamiento terminado</div><h3 class="mt">${reg.filter(r => r.ok).length} de ${pool.length} a la primera</h3>${balance()}<p><button class="btn" id="otra">Otra ronda</button> <button class="btn alt" data-v="plano">Ir a las misiones</button></p></div>`;
-        ligaTabs(); $("#otra").onclick = () => practica(cab, ligaTabs); main.querySelector("[data-v]").onclick = () => ir("plano"); window.scrollTo(0, 0); return;
+        suena("fin"); const tot = reg.filter(r => r.ok).length, sube = tot >= ENT_N - 1 && dif < 3, baja = tot <= ENT_N / 2 && dif > 1, sala = tema !== "mezcla" && tot <= ENT_N / 2;
+        S.ent = S.ent || {}; const m = S.ent[tema] = S.ent[tema] || [null, null, null]; m[dif - 1] = Math.max(m[dif - 1] || 0, tot); save();
+        const otra = d => `<button class="btn ${(d === dif) === !(sube || baja) ? "" : "alt"}" data-otra="${d}">${d === dif ? "Otra ronda" : (d > dif ? "Subir a " : "Probar en ") + DIFIC[d - 1][0]}</button>`;
+        main.innerHTML = cab + `<div class="card">${sello}<h3 class="mt">${tot} de ${pool.length} a la primera</h3><p>${sube ? "Dominas esta dificultad. Puedes subir a la siguiente." : tot >= ENT_N - 1 ? "Dominas la dificultad más alta de este tema." : baja ? "Esta dificultad todavía cuesta. Afírmate en la anterior y vuelve." : "Vas bien. Otra ronda te ayudará a afirmarlo."}</p>${balance()}<p class="ent-b">${sube ? otra(dif + 1) : ""}${baja ? otra(dif - 1) : ""}${otra(dif)}${sala ? `<button class="btn alt" data-ir="${tema}">Repasar en la Escuela</button>` : ""}<button class="btn alt" id="camb">Cambiar tema o dificultad</button></p></div>`;
+        ligaTabs(); main.querySelectorAll("[data-otra]").forEach(b => b.onclick = () => { _dif = +b.dataset.otra; ronda(tema); }); $("#camb").onclick = () => { menu(); window.scrollTo(0, 0); }; window.scrollTo(0, 0); return;
       }
       let cert = null;
-      main.innerHTML = cab + `<div class="card">${racha >= 2 ? `<div class="racha">🔥 ${racha} seguidas a la primera</div>` : ""}<div id="q"></div><div class="cert" id="cert"><b>Antes de responder: ¿lo sabes, lo crees o adivinas?</b><div class="opts">${CERTEZA.map((c, i) => `<button class="opt" data-c="${i}">${c[1]}</button>`).join("")}</div></div></div>`; ligaTabs();
+      main.innerHTML = cab + `<div class="card">${sello}${_racha >= 2 ? `<div class="racha">🔥 ${_racha} seguidas a la primera</div>` : ""}<div id="q"></div><div class="cert" id="cert"><b>Antes de responder: ¿lo sabes, lo crees o adivinas?</b><div class="opts">${CERTEZA.map((c, i) => `<button class="opt" data-c="${i}">${c[1]}</button>`).join("")}</div></div></div>`; ligaTabs();
       const k = n, q = $("#q");
-      pregunta(pool[n], { el: q, num: k + 1, total: pool.length, dots: "", puntos: false, fin: (g, ok, att) => { const bien = ok && att === 0; reg.push({ c: cert, ok: bien }); racha = bien ? racha + 1 : 0; if (racha > (S.racha || 0)) { S.racha = racha; save(); } }, sigTxt: k + 1 < pool.length ? "Siguiente →" : "Ver mi resultado", sig: () => { n++; paso(); } });
+      pregunta(pool[n], { el: q, num: k + 1, total: pool.length, dots: "", puntos: false, fin: (g, ok, att) => { const bien = ok && att === 0; reg.push({ c: cert, ok: bien }); _racha = bien ? _racha + 1 : 0; if (_racha > (S.racha || 0)) { S.racha = _racha; save(); } }, sigTxt: k + 1 < pool.length ? "Siguiente →" : "Ver mi resultado", sig: () => { n++; paso(); } });
       q.classList.add("espera"); q.inert = true;
       $("#cert").querySelectorAll("[data-c]").forEach(c => c.onclick = () => { cert = +c.dataset.c; $("#cert").remove(); q.inert = false; q.classList.remove("espera"); const f = q.querySelector("button:not(:disabled),[tabindex]"); if (f) f.focus({ preventScroll: true }); });
     };
     paso();
-  });
+  };
+  menu();
 }

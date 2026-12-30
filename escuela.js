@@ -1,7 +1,7 @@
 /* ============================================================
    ESCUELA DE DETECTIVES · modo entrenamiento (sin puntaje)
    ============================================================ */
-const ESC_SECC = [["capitan", "🧊 Mapa del capitán"], ["verdad", "🔎 Verdad y opinión"], ["detector", "⚡ Detector"], ["principios", "🧩 Principios"], ["circulos", "⭕ Círculos"], ["silogismos", "⚖️ Silogismos"], ["falacias", "🎭 Falacias"]];
+const ESC_SECC = [["capitan", "🧊 Mapa del capitán"], ["verdad", "🔎 Verdad y opinión"], ["detector", "⚡ Detector"], ["principios", "🧩 Principios"], ["circulos", "⭕ Círculos"], ["silogismos", "⚖️ Silogismos"], ["truco", "🌉 El truco"], ["falacias", "🎭 Falacias"]];
 const CAMPO_SECC = [["practica", "🏋️ Práctica libre"], ["dialogo", "💬 Mesa de diálogo"]];
 
 const MAPAS = {
@@ -107,7 +107,7 @@ function escuela(sec) {
   const main = $("#main"), ligaTabs = () => main.querySelectorAll(".tabs button,[data-ir]").forEach(b => b.onclick = () => ir("e:" + (b.dataset.s || b.dataset.ir)));
   const alFinal = `<p class="mt"><button class="btn" data-ir="practica">Practicar lo aprendido →</button></p>`;
   if (sec === "inicio") {
-    const txt = { capitan: ["🧊", "El mapa del capitán", "Martín va directo hacia un hielo. Ayúdalo a pensar mejor antes de decidir.", "#2c6fb0"], detector: ["⚡", "El detector de contradicciones", "Enciende la máquina y descubre qué frases no pueden ser verdaderas a la vez.", "#8a5fd0"], verdad: ["🔎", "Verdad y opinión", "Mapa conceptual y el misterio del cilindro.", "#1f7a74"], principios: ["🧩", "Los tres principios", "Mapa y tres experimentos para romperlos.", "#b3261e"], circulos: ["⭕", "El juego de los círculos", "Mueve los círculos e intenta que falle la conclusión.", "#1f7a74"], silogismos: ["⚖️", "Silogismos", "Ilumina sus partes, anímalos y arma los tuyos.", "#c58a12"], falacias: ["🎭", "Falacias", "Cinco trucos al descubierto, en movimiento.", "#5a4bb0"] };
+    const txt = { capitan: ["🧊", "El mapa del capitán", "Martín va directo hacia un hielo. Ayúdalo a pensar mejor antes de decidir.", "#2c6fb0"], detector: ["⚡", "El detector de contradicciones", "Enciende la máquina y descubre qué frases no pueden ser verdaderas a la vez.", "#8a5fd0"], verdad: ["🔎", "Verdad y opinión", "Mapa conceptual y el misterio del cilindro.", "#1f7a74"], principios: ["🧩", "Los tres principios", "Mapa y tres experimentos para romperlos.", "#b3261e"], circulos: ["⭕", "El juego de los círculos", "Mueve los círculos e intenta que falle la conclusión.", "#1f7a74"], silogismos: ["⚖️", "Silogismos", "Ilumina sus partes, anímalos y arma los tuyos.", "#c58a12"], truco: ["🌉", "El truco escondido", "Escucha una conversación y descubre qué razones no sostienen nada.", "#b3463e"], falacias: ["🎭", "Falacias", "Cinco trucos al descubierto, en movimiento.", "#5a4bb0"] };
     main.innerHTML = cab + `<p class="lead muted">Elige una sala. Aquí nada cuenta para el puntaje: toca, prueba y equivócate.</p><div class="salas">${ESC_SECC.map(([id]) => `<button class="sala" data-ir="${id}" style="--c:${txt[id][3]}"><i>${txt[id][0]}</i><b>${txt[id][1]}</b><span>${txt[id][2]}</span></button>`).join("")}</div>`;
     return ligaTabs();
   }
